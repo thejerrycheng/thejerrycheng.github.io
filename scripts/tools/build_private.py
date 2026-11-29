@@ -12,6 +12,7 @@ Run it after any rebuild of papers_data.json, or after editing m2-private.html:
 
 Idempotent. The plaintext stays on disk, git-ignored:
   papers/private-ideas.json · papers/reviews.json · m2-private.html · the M2 PDFs · wuji-private.html · its PDF
+  mabel-v2-private.html · mabel-v2-twist-lock-private.html · assets/private/mabel-v2/
 """
 import hashlib, json, os, subprocess, sys
 
@@ -129,6 +130,16 @@ if os.path.exists(p("superdexterity-private.html")):
             enc(os.path.join(sd_media, n), p("assets", "private", "superdexterity", n + ".enc"))
     if sd_missing:
         print(f"superdexterity: {len(sd_missing)} media file(s) not found in {sd_media}: {', '.join(sd_missing)}")
+
+# ---- 6. the MABEL V2 pages (coming soon). Plaintext kept local as <slug>-private.html; their media
+#         (images, videos, PDFs) lives in assets/private/mabel-v2/ and is published only as .enc ----
+for slug in ("mabel-v2", "mabel-v2-twist-lock"):
+    if os.path.exists(p(slug + "-private.html")):
+        enc(p(slug + "-private.html"), p("assets", "private", slug + ".enc"))
+for dirpath, _, files in os.walk(p("assets", "private", "mabel-v2")):
+    for name in sorted(files):
+        if not name.endswith(".enc"):
+            f = os.path.join(dirpath, name); enc(f, f + ".enc")
 
 json.dump(MANIFEST, open(MANIFEST_PATH, "w"), indent=1)
 

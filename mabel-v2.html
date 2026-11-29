@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MABEL V2. Coming soon.">
+  <!-- The page itself is published encrypted; the key turns it back into HTML. -->
+  <script src="assets/js/private.js"></script>
+  <title>MABEL V2 — Coming soon</title>
+  <meta name="description" content="MABEL V2: coming soon. This page is private.">
   <meta name="author" content="Jerry Cheng">
+  <meta name="robots" content="noindex">
   <link rel="canonical" href="https://thejerrycheng.github.io/mabel-v2.html">
   <link rel="icon" href="assets/images/favicon.v4.svg" type="image/svg+xml">
   <link rel="icon" href="assets/images/favicon.v4-32.png" sizes="32x32" type="image/png">
@@ -67,7 +71,7 @@
   <div class="night-sky" aria-hidden="true"><span class="beam"></span><span class="beam b2"></span></div>
   <div class="skyline" aria-hidden="true"></div>
   <div class="wrap">
-    <p class="kicker">Robot hardware</p>
+    <p class="kicker">Robot</p>
     <h1>MABEL V2</h1>
     <p>Coming soon.</p>
   </div>
@@ -77,12 +81,19 @@
 <section class="section">
   <div class="soon-wrap" style="text-align:center">
     <p class="soon-stamp">Coming soon</p>
-    <p>This one is not published yet.</p>
-    <p>In the meantime, the rest of the work is open.</p>
+    <p>This project is ongoing and not published yet. The page is stored encrypted,
+       and only the passcode turns it back into something readable.</p>
     <div class="soon-actions">
       <a class="btn btn-primary" href="projects.html">All projects</a>
       <a class="btn" href="publications.html">Publications</a>
     </div>
+
+    <p class="keyline">Have the key? <button type="button" id="keyToggle">Unlock</button></p>
+    <form class="keyform" id="keyForm" autocomplete="off">
+      <input type="password" id="keyInput" aria-label="Passphrase" placeholder="passphrase" autocomplete="off">
+      <button class="btn" type="submit">Enter</button>
+    </form>
+    <p class="keyerr" id="keyErr" role="status"></p>
   </div>
 </section>
 
@@ -98,5 +109,74 @@
 </footer>
 
 <script src="assets/js/site.js?v=20261123m"></script>
+<script>
+(function(){
+  var form = document.getElementById('keyForm'),
+      inp  = document.getElementById('keyInput'),
+      err  = document.getElementById('keyErr'),
+      tog  = document.getElementById('keyToggle');
+
+  /* Decrypt the page and become it. document.open() clears the document but
+     leaves the window — JCPrivate, and the key it holds, survive the swap. */
+  function reveal(){
+    err.textContent = 'Decrypting\u2026';
+    return window.JCPrivate.text('assets/private/mabel-v2.enc').then(function(html){
+      /* private media is published only as .enc: park its paths so the browser does not request them */
+      html = html.replace(/ (src|poster)="(assets\/private\/[^"]+)"/g, ' data-p$1="$2"');
+      document.open(); document.write(html); document.close();
+      wirePdfs();
+      /* the written page parses asynchronously (its stylesheets block its head scripts), so swap the
+         media only once it has been parsed */
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', decryptMedia);
+      else decryptMedia();
+    }).catch(function(e){
+      err.textContent = 'Could not open it: ' + e.message;
+    });
+  }
+
+  /* The videos and images are encrypted too: swap each private src/poster for a decrypted blob URL. */
+  function decryptMedia(){
+    var TYPES = {mp4:'video/mp4', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', svg:'image/svg+xml', webp:'image/webp'};
+    ['src','poster'].forEach(function(attr){
+      document.querySelectorAll('[data-p'+attr+']').forEach(function(el){
+        var u = el.getAttribute('data-p'+attr), ext = u.split('.').pop().toLowerCase();
+        el.removeAttribute('data-p'+attr);
+        window.JCPrivate.blobUrl(u + '.enc', TYPES[ext] || 'application/octet-stream').then(function(b){
+          el.setAttribute(attr, b);
+          var v = el.closest && el.closest('video'); if (v && attr === 'src') v.load();
+        });
+      });
+    });
+  }
+
+  /* The PDFs are encrypted too, so a click has to fetch and decrypt first. */
+  function wirePdfs(){
+    document.addEventListener('click', function(e){
+      var a = e.target.closest && e.target.closest('a[href$=".pdf"]');
+      if(!a || a.dataset.opened) return;
+      e.preventDefault();
+      var tab = window.open('', '_blank');          /* opened in the gesture, so not blocked */
+      window.JCPrivate.blobUrl(a.getAttribute('href') + '.enc', 'application/pdf')
+        .then(function(url){ if(tab) tab.location = url; else location.href = url; })
+        .catch(function(){ if(tab) tab.close(); });
+    });
+  }
+
+  if (!window.JCPrivate.supported) {
+    err.textContent = 'This browser cannot decrypt here — open the site over https.';
+  }
+  window.JCPrivate.ready.then(function(open){ if(open) reveal(); });
+
+  tog.addEventListener('click', function(){ form.classList.add('on'); inp.focus(); });
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    err.textContent = 'Checking\u2026';
+    window.JCPrivate.unlock(inp.value).then(function(ok){
+      if(ok) return reveal();
+      err.textContent = 'Not that one.'; inp.select();
+    });
+  });
+})();
+</script>
 </body>
 </html>
