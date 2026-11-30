@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BlurTwist — camera motion from one blurred photo</title>
-<meta name="description" content="BlurTwist: 6-DoF camera velocity from a single motion-blurred photo, checked against a robot arm, and what that buys a cinema camera.">
+<meta name="description" content="BlurTwist: 6-DoF camera velocity from a single motion-blurred photo, tested on 138 real photos from a camera on a robot arm, and what known motion buys a cinema camera.">
 <meta name="author" content="Jerry Cheng">
 <link rel="canonical" href="https://thejerrycheng.github.io/blurtwist.html">
 <meta property="og:title" content="BlurTwist — one blurred photo is a speedometer">
@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.v4.png">
 <style>
 /* Same layout system as the ChopChop page: Apple product-page structure, full-bleed hero, 980px column. */
-:root{--bg:#fff;--band:#f5f5f7;--ink:#1d1d1f;--ink-2:#6e6e73;--hair:#d2d2d7;--hi:#ff9500;--hi-deep:#bf4800;
+:root{--bg:#fff;--band:#f5f5f7;--ink:#1d1d1f;--ink-2:#6e6e73;--hair:#d2d2d7;--hi:#0071e3;--hi-deep:#0066cc;
   --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
   --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -149,11 +149,11 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </style></head>
 <body>
 <div id="bt-bar"></div>
-<nav class="toc" aria-label="Sections"><div class="in"><b>BlurTwist</b><a href="#try">Try it</a><a href="#hardware">Hardware</a><a href="#how">Method</a><a href="#results">Results</a><a href="#aperture">Aperture</a><a href="#compare">Compare</a><a href="projects.html">Projects</a><a href="index.html">Home</a></div></nav>
+<nav class="toc" aria-label="Sections"><div class="in"><b>BlurTwist</b><a href="#try">Try it</a><a href="#hardware">Hardware</a><a href="#how">Method</a><a href="#results">Results</a><a href="#aperture">Aperture</a><a href="#compare">Compare</a><a href="#real">Real arm</a><a href="projects.html">Projects</a><a href="index.html">Home</a></div></nav>
 
 <header class="hero">
-<img class="sharp" src="assets/images/projects/blurtwist/hero_sharp.jpg" alt="">
-<img class="blur" src="assets/images/projects/blurtwist/hero_blur.jpg" alt="A chess set photographed by a moving camera; every light is smeared into a short streak">
+<img class="sharp" src="assets/images/projects/blurtwist/real_rig.jpg" alt="">
+<img class="blur" src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken by the camera on the moving robot arm; the box and the room are smeared">
 <div class="over">
 
 <h1>One blurred photo is a speedometer.</h1>
@@ -166,7 +166,7 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 <div class="facts">
 <div class="fact"><div class="v">1<small>photo</small></div><div class="k">in</div></div>
 <div class="fact"><div class="v">6<small>DoF</small></div><div class="k">velocity out</div></div>
-<div class="fact key"><div class="v">0.59<small>°/s</small></div><div class="k">median error</div></div>
+<div class="fact key"><div class="v">1.37<small>°/s</small></div><div class="k">median error, real photos</div></div>
 <div class="fact"><div class="v">0</div><div class="k">training images</div></div>
 </div>
 
@@ -224,13 +224,15 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </section>
 
 <section id="results">
-<div class="open"><h2>Within 4% of the true turning rate.</h2></div>
+<div class="open"><h2>On real photos, within 9% of the true turning rate.</h2><p>88 real photos with 5–35 px of blur. Simulation agrees: 0.59°/s.</p></div>
 <div class="tiles">
-<div class="tile key"><b>0.59°/s</b><span>turning-rate error · 4%</span></div>
-<div class="tile"><b>12 mm/s</b><span>speed error · 8%</span></div>
-<div class="tile"><b>7.0×</b><span>better than rotation-only</span></div>
-<div class="tile"><b>5–25 px</b><span>blur length where it works</span></div>
+<div class="tile key"><b>1.37°/s</b><span>turning-rate error · 9%</span></div>
+<div class="tile"><b>13 mm/s</b><span>speed error · 9%</span></div>
+<div class="tile"><b>5.7×</b><span>better than Image as an IMU (ICCV 2025), 86/88 photos</span></div>
+<div class="tile"><b>4.0×</b><span>better with the robot's depth than one plane</span></div>
 </div>
+<figure style="margin-top:12px"><img src="assets/images/projects/blurtwist/real_stats.png" alt="Real results: error against blur length for ours, ours with one plane and Image as an IMU; error by shutter; error by aperture" loading="lazy"><figcaption><b>Real photos</b> · error against blur length, shutter and aperture</figcaption></figure>
+<p class="bt-note" style="margin-top:28px">Simulation, for the theory:</p>
 <div class="plots"><div class="bt-chart" data-chart="{&quot;title&quot;: &quot;Turning-rate error (\u00b0/s)&quot;, &quot;x&quot;: [1.29, 2.59, 5.39, 10.77, 21.55, 40.4], &quot;shutters&quot;: [&quot;1/250&quot;, &quot;1/125&quot;, &quot;1/60&quot;, &quot;1/30&quot;, &quot;1/15&quot;, &quot;1/8&quot;], &quot;truth&quot;: 14.999999999999998, &quot;unit&quot;: &quot;\u00b0/s&quot;, &quot;dec&quot;: 2, &quot;ymin&quot;: 0.2, &quot;ymax&quot;: 300, &quot;yticks&quot;: [1, 10, 100], &quot;series&quot;: [{&quot;name&quot;: &quot;rotation only&quot;, &quot;cls&quot;: &quot;g&quot;, &quot;med&quot;: [97.621, 49.12, 11.429, 4.171, 3.416, 14.84], &quot;q25&quot;: [95.223, 47.328, 9.849, 3.683, 2.743, 14.574], &quot;q75&quot;: [99.837, 49.645, 13.689, 4.827, 3.637, 14.963]}, {&quot;name&quot;: &quot;BlurTwist&quot;, &quot;cls&quot;: &quot;o&quot;, &quot;med&quot;: [129.454, 69.677, 1.782, 0.593, 0.539, 15.197], &quot;q25&quot;: [119.015, 62.738, 1.411, 0.482, 0.325, 14.386], &quot;q75&quot;: [134.721, 72.334, 5.891, 0.807, 7.552, 15.734]}]}"></div><div class="bt-chart" data-chart="{&quot;title&quot;: &quot;Speed error (mm/s)&quot;, &quot;x&quot;: [1.29, 2.59, 5.39, 10.77, 21.55, 40.4], &quot;shutters&quot;: [&quot;1/250&quot;, &quot;1/125&quot;, &quot;1/60&quot;, &quot;1/30&quot;, &quot;1/15&quot;, &quot;1/8&quot;], &quot;truth&quot;: 150.0, &quot;unit&quot;: &quot;mm/s&quot;, &quot;dec&quot;: 0, &quot;ymin&quot;: 5, &quot;ymax&quot;: 4000, &quot;yticks&quot;: [10, 100, 1000], &quot;series&quot;: [{&quot;name&quot;: &quot;BlurTwist&quot;, &quot;cls&quot;: &quot;o&quot;, &quot;med&quot;: [1796.105, 819.33, 35.152, 12.441, 19.529, 149.407], &quot;q25&quot;: [1594.813, 756.693, 26.642, 8.689, 9.554, 107.928], &quot;q75&quot;: [2321.221, 931.302, 139.065, 36.213, 199.845, 173.152]}]}"></div></div>
 
 </section>
@@ -249,30 +251,39 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </section>
 
 <section id="compare">
-<div class="open"><h2>Before. After.</h2></div>
+<div class="open"><h2>Before. After.</h2><p>Real photos from the robot. Drag to compare.</p></div>
 <div class="cine">
-<div><div class="bt-wipe" role="img" aria-label="Fix the take" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/deblur_est.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/deblur_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">fixed</em></div><h3>Fix the take</h3><p><b>+5.7 dB</b></p></div>
-<div><div class="bt-wipe" role="img" aria-label="Shoot in the dark" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/burst_robot.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/burst_single.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">1 frame</em><em class="r">9 frames</em></div><h3>Shoot in the dark</h3><p><b>+7.4 dB</b></p></div>
-<div><div class="bt-wipe" role="img" aria-label="The robot draws the aperture" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/orbit_disc.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/orbit_still.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">f/22, still</em><em class="r">f/22, robot orbit</em></div><h3>The robot draws the aperture</h3><p><b>f/1.4 look</b></p></div>
-<div><div class="bt-wipe" role="img" aria-label="Any bokeh" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/orbit_heart.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/orbit_disc.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">circle</em><em class="r">heart</em></div><h3>Any bokeh</h3><p><b>one exposure</b></p></div>
-<div><div class="bt-wipe" role="img" aria-label="Move smarter" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/coded_coded_deblur.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/coded_box_deblur.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">constant speed</em><em class="r">accelerating</em></div><h3>Move smarter</h3><p><b>+1.4 dB</b></p></div>
-<div><div class="bt-wipe" role="img" aria-label="Stop down to measure" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/ap_f22p0.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/ap_f1p4.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">f/1.4</em><em class="r">f/22</em></div><h3>Stop down to measure</h3><p><b>2.3°/s</b></p></div>
-<div><div class="bt-wipe" role="img" aria-label="Shutter sets the signal" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/strip_1_15.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/strip_1_250.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">1/250 s</em><em class="r">1/15 s</em></div><h3>Shutter sets the signal</h3></div>
-<div><div class="bt-wipe" role="img" aria-label="Blur is the measurement" style="aspect-ratio:1280/536"><img src="assets/images/projects/blurtwist/hero_blur.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/hero_sharp.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">still</em><em class="r">moving</em></div><h3>Blur is the measurement</h3></div>
-<div class="full"><b class="n">12%</b><div><h3 style="margin-top:0">Depth from one blurred frame</h3><p>Streak length is depth.</p></div></div>
+<div><div class="bt-wipe" role="img" aria-label="Fix the take · Roll, 1/4 s" style="aspect-ratio:330/270"><img src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_box_model.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">ours</em></div><h3>Fix the take · Roll, 1/4 s</h3><p><b>+1.6 dB · SSIM 0.68 → 0.78</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="Fix the take · Pan, 1/15 s" style="aspect-ratio:330/270"><img src="assets/images/projects/blurtwist/rd_pan_1-15_r0__sweep_box_model.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rd_pan_1-15_r0__sweep_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">ours</em></div><h3>Fix the take · Pan, 1/15 s</h3><p><b>+1.1 dB · SSIM 0.71 → 0.78</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="Fix the take · Truck, 1/15 s" style="aspect-ratio:330/270"><img src="assets/images/projects/blurtwist/rd_truck_1-15_r0__sweep_box_model.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rd_truck_1-15_r0__sweep_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">ours</em></div><h3>Fix the take · Truck, 1/15 s</h3><p><b>+1.0 dB · SSIM 0.70 → 0.75</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="Fix the take · Mixed move, 1/8 s" style="aspect-ratio:330/270"><img src="assets/images/projects/blurtwist/rd_mix5_1-8_r0__sweep_box_model.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rd_mix5_1-8_r0__sweep_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">ours</em></div><h3>Fix the take · Mixed move, 1/8 s</h3><p><b>+0.6 dB · SSIM 0.67 → 0.68</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="Shoot in the dark" style="aspect-ratio:1/1"><img src="assets/images/projects/blurtwist/rb1_robot.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rb1_single.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">1 frame, 1/2000 s</em><em class="r">ours: 9 frames</em></div><h3>Shoot in the dark</h3><p><b>+2.5 dB · 3× less noise</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="Better than HDR+" style="aspect-ratio:1/1"><img src="assets/images/projects/blurtwist/rb2_robot.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rb2_hdrplus.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">HDR+ tile alignment</em><em class="r">ours: robot poses</em></div><h3>Better than HDR+</h3><p><b>+1.0 dB over HDR+</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="The robot draws the aperture" style="aspect-ratio:1/1"><img src="assets/images/projects/blurtwist/rz_orbit_circle.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rz_still_f22.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">f/22, still</em><em class="r">ours: circle orbit</em></div><h3>The robot draws the aperture</h3><p><b>one 1.3 s exposure</b></p></div>
+<div><div class="bt-wipe" role="img" aria-label="Any bokeh" style="aspect-ratio:1/1"><img src="assets/images/projects/blurtwist/rz_orbit_star.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rz_orbit_heart.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">heart</em><em class="r">star</em></div><h3>Any bokeh</h3><p><b>shapes no lens makes</b></p></div>
+<div class="full"><b class="n">12%</b><div><h3 style="margin-top:0">Depth from one blurred frame</h3><p>Streak length is depth (simulation).</p></div></div>
+</div>
+</section>
+
+<section id="real">
+<div class="open"><h2>138 real photos. One robot. Every motion.</h2><p>Sony a7R III at 16 mm on a Franka FR3. Pan, tilt, roll, truck, pedestal, dolly and mixed moves, both directions, three speeds, shutters 1/60 to 1/2 s. Truth from the robot's 100 Hz joint log.</p></div>
+<div class="stage">
+<div class="pair" style="margin-top:0"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken while the arm moves: the box and the room are smeared" loading="lazy"><figcaption><b>Input</b> · one real photo, 1/8 s</figcaption></figure>
+<figure><img src="assets/images/projects/blurtwist/real_vectors.jpg" alt="Blur vectors measured in each patch (blue) over the blur the robot predicts (white)" loading="lazy"><figcaption><b>Measured</b> · blue, over the robot's prediction in white</figcaption></figure></div>
+<figure style="margin-top:28px"><img src="assets/images/projects/blurtwist/real_gallery.png" alt="Nine real photos, one per camera motion, each with bar charts of the six motion components from the robot, from BlurTwist and from Image as an IMU" loading="lazy"><figcaption><b>Every motion</b> · robot log (grey), ours (orange), Image as an IMU (pink)</figcaption></figure>
 </div>
 </section>
 
 <section id="limits">
-<div class="open"><h2>Simulation today. The real arm next.</h2></div>
+<div class="open"><h2>What works, and what is next.</h2></div>
 <div class="two">
-<div><h3>Limits</h3><ul><li>5 to 25 px of blur.</li><li>Small apertures.</li><li>Still scenes.</li></ul></div>
-<div><h3>Next</h3><ul><li>Real photos on the Franka.</li><li>A defocus-aware model.</li></ul></div>
+<div><h3>Limits</h3><ul><li>5 to 35 px of blur.</li><li>Small apertures.</li><li>Still scenes.</li><li>Real deblurring gains are small (best +1.6 dB).</li></ul></div>
+<div><h3>Next</h3><ul><li>Calibrate the lens and shoot RAW.</li><li>A defocus-aware model.</li><li>Filled bokeh shapes.</li></ul></div>
 </div>
 <div class="links"><a href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf" target="_blank" rel="noopener">Poster</a><a class="ghost" href="projects.html">All projects</a></div>
 </section>
 
 </div></div>
-<footer>Qilong (Jerry) Cheng · University of Toronto · CSC2529, 2026 · all pictures are simulation · <a href="index.html">thejerrycheng.github.io</a></footer>
+<footer>Qilong (Jerry) Cheng · University of Toronto · CSC2529, 2026 · real photos unless marked simulation · <a href="index.html">thejerrycheng.github.io</a></footer>
 <script src="assets/js/blurtwist.js?v=4"></script>
 </body></html>
