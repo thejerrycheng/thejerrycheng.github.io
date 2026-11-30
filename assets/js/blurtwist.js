@@ -219,7 +219,9 @@
       if (seen && !was && !touched) { t0 = performance.now(); requestAnimationFrame(sway); }
     }, { threshold: 0.35 }).observe(w);
     w.addEventListener('pointerdown', function () { touched = true; });
-    w.addEventListener('pointerdown', function (e) { drag = true; w.setPointerCapture(e.pointerId); setp(e.clientX); });
+    w.addEventListener('pointerdown', function (e) { e.preventDefault(); drag = true; w.setPointerCapture(e.pointerId); setp(e.clientX); });   // no text/image selection while dragging
+    w.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    w.addEventListener('selectstart', function (e) { e.preventDefault(); });
     w.addEventListener('pointermove', function (e) { if (drag) setp(e.clientX); });
     w.addEventListener('pointerup', function () { drag = false; });
     w.addEventListener('pointercancel', function () { drag = false; });
