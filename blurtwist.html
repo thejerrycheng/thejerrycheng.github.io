@@ -219,7 +219,7 @@ html{scroll-behavior:smooth}
 <div class="who">Qilong (Jerry) Cheng · University of Toronto · CSC2529 Computational Imaging, 2026</div>
 <div class="cta"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="out" href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf">Poster</a><a class="out" href="#lab">Try it</a></div>
 </div>
-<div class="stage"><img class="sharp" src="assets/images/projects/blurtwist/real_rig.jpg" alt=""><img class="blur" src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken by the camera on the moving robot arm; the box and the room are smeared"></div>
+<div class="stage"><img class="sharp" src="assets/images/projects/blurtwist/real_rig_photo.jpg" alt="" style="object-position:50% 40%"><img class="blur" src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken by the camera on the moving robot arm; the box and the room are smeared"></div>
 </header>
 
 <div class="page"><div class="canvas">
@@ -329,7 +329,9 @@ html{scroll-behavior:smooth}
 <section id="real">
 <div class="open"><h2>138 real photos. One robot. Every motion.</h2><p>Every move, both directions, three speeds. Truth from the robot.</p></div>
 <div class="stage">
-<div class="pair" style="margin-top:0"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken while the arm moves: the box and the room are smeared" loading="lazy"><figcaption><b>Input</b> · one real photo, 1/8 s</figcaption></figure>
+<div class="pair" style="margin-top:0;align-items:center"><figure><img src="assets/images/projects/blurtwist/real_rig_photo.jpg" alt="The Franka arm holding the Sony camera, pointed at a cereal box and wooden blocks" loading="lazy" style="border-radius:18px"><figcaption><b>The rig</b> · Franka FR3 + Sony a7R III</figcaption></figure>
+<figure><img src="assets/images/projects/blurtwist/real_rig.jpg" alt="The box and blocks as the mounted camera sees them, at rest" loading="lazy" style="border-radius:18px"><figcaption><b>Its view</b> · at rest</figcaption></figure></div>
+<div class="pair"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken while the arm moves: the box and the room are smeared" loading="lazy"><figcaption><b>Input</b> · one real photo, 1/8 s</figcaption></figure>
 <figure><img src="assets/images/projects/blurtwist/real_vectors.jpg" alt="Blur vectors measured in each patch (blue) over the blur the robot predicts (white)" loading="lazy"><figcaption><b>Measured</b> · blue, over the robot's prediction in white</figcaption></figure></div>
 <figure style="margin-top:28px"><img src="assets/images/projects/blurtwist/real_gallery.png" alt="Nine real photos, one per camera motion, each with bar charts of the six motion components from the robot, from BlurTwist and from Image as an IMU" loading="lazy"><figcaption><b>Every motion</b> · robot log (grey), ours (orange), Image as an IMU (pink)</figcaption></figure>
 </div>
