@@ -8,11 +8,12 @@
 <meta property="og:image" content="https://thejerrycheng.github.io/assets/images/projects/blurtwist/poster.jpg">
 <link rel="icon" href="assets/images/favicon.v4.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.v4.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Same layout system as the ChopChop page: Apple product-page structure, full-bleed hero, 980px column. */
 :root{--bg:#fff;--band:#f5f5f7;--ink:#1d1d1f;--ink-2:#6e6e73;--hair:#d2d2d7;--hi:#0071e3;--hi-deep:#0066cc;
-  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
-  --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif}
+  --display:"Inter Tight","Inter","Helvetica Neue",Arial,sans-serif;
+  --text:"Inter","Helvetica Neue",Arial,sans-serif;--fill:#e8e8ed}
 *{box-sizing:border-box}
 html,body{overflow-x:clip;max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.47 var(--text);letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
@@ -135,6 +136,40 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 .rx-stat div{display:grid;gap:4px} .rx-stat b{font:600 26px/1 var(--display);color:var(--hi);font-variant-numeric:tabular-nums} .rx-stat .dim b{color:var(--ink)}
 .rx-stat span{font:400 12px/1.3 var(--text);color:var(--ink-2)}
 @media (max-width:700px){.rx-ctl{grid-template-columns:1fr} .rx-row{grid-template-columns:30px 1fr 110px} .rx-stat{grid-template-columns:1fr 1fr}}
+
+nav.toc{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(1026px,calc(100% - 16px));border:0;border-radius:18px;background:rgba(255,255,255,.78);box-shadow:0 0 0 1px rgba(0,0,0,.06),0 6px 24px rgba(0,0,0,.04)}
+nav.toc .in{padding:0 10px 0 20px;height:54px;gap:16px} nav.toc b{font:600 19px/1 var(--display)}
+nav.toc a.pill{opacity:1;height:30px;display:inline-flex;align-items:center;padding:0 13px;border-radius:999px;font:400 12px/1 var(--text)}
+nav.toc a.pill.out{border:1px solid var(--ink-2);color:var(--ink)} nav.toc a.pill.solid{background:var(--hi);color:#fff}
+.hero{height:auto;min-height:0;max-height:none;display:block;overflow:visible;background:#fff;color:var(--ink);padding:128px 22px 0;text-align:center}
+.hero::after{display:none}
+.hero .over{padding:0;max-width:980px;margin:0 auto;justify-items:center} .hero .eyebrow{color:var(--ink);opacity:1;font:600 21px/1.24 var(--display);letter-spacing:-.01em;text-transform:none}
+.hero h1{color:var(--ink);font:600 clamp(40px,6.4vw,80px)/1.05 var(--display);max-width:16ch;margin:0 auto} .hero p{color:var(--ink);margin:6px auto 0;font-size:clamp(17px,1.9vw,21px)}
+.hero .who{color:var(--ink-2);font-size:15px;margin-top:4px}
+.hero .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px} .hero .cta a{display:inline-flex;align-items:center;height:44px;padding:0 22px;border-radius:999px;font:400 17px/1 var(--text);background:var(--hi);color:#fff}
+.hero .cta a.out{background:none;border:1px solid var(--ink-2);color:var(--ink)}
+.hero .stage{position:relative;max-width:1260px;margin:44px auto 0;aspect-ratio:2/1;border-radius:28px;overflow:hidden;background:#000}
+.hero .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+section:nth-of-type(even){background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+section:nth-of-type(even) #bt-lab,section:nth-of-type(even) #bt-real,section:nth-of-type(even) #bt-sim,section:nth-of-type(even) .tile,section:nth-of-type(even) .step,section:nth-of-type(even) .bt-scrub,section:nth-of-type(even) .cine>div{background:#fff}
+section{padding-block:120px 40px} h2{font:600 clamp(32px,4.6vw,56px)/1.07 var(--display)}
+.paper{max-width:830px;margin:0 auto;text-align:left} .paper h3{font:600 21px/1.2 var(--display);margin:0 0 8px} .paper .meta{color:var(--ink-2);font-size:15px;margin:0 0 18px}
+.paper pre{background:var(--band);border-radius:18px;padding:18px 20px;font:400 13px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-x:auto}
+#bt-sim{background:var(--band);border-radius:28px;padding:18px} #bt-sim canvas{width:100%;display:block;border-radius:18px;background:#060607}
+.sm-presets{display:flex;flex-wrap:wrap;gap:8px;margin:16px 4px 4px} .sm-presets button{font:500 14px/1 var(--text);color:var(--ink);background:#fff;border:1px solid var(--hair);border-radius:999px;padding:10px 16px;cursor:pointer} .sm-presets button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sm-ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 22px;margin:14px 4px 0} .sm-ctl label{display:grid;gap:4px;font:500 13px/1.2 var(--text)} .sm-ctl label span{display:flex;justify-content:space-between} .sm-ctl small{color:var(--ink-2);font-weight:400} .sm-ctl input[type=range]{width:100%;accent-color:var(--hi)} .sm-ctl input[type=checkbox]{width:auto;accent-color:var(--hi)}
+.sm-out{background:#fff;border-radius:20px;padding:16px 18px;margin-top:14px} .sm-grid{display:grid;grid-template-columns:40px 1fr 1fr;gap:6px 12px;font:500 15px/1.2 var(--text);font-variant-numeric:tabular-nums}
+.sm-grid em{font:600 12px/1 var(--text);color:var(--ink-2);font-style:normal} .sm-grid .e{color:var(--hi);font-weight:600}
+.sm-note{font:500 13px/1.3 var(--text);color:var(--ink-2);margin:10px 4px 0}
+@media (max-width:760px){.hero{padding-top:96px} .hero .stage{aspect-ratio:4/3} .sm-ctl{grid-template-columns:1fr 1fr}}
+
+html{scroll-behavior:smooth}
+.rv{opacity:0;filter:blur(18px);transform:translateY(28px) scale(.97);transition:opacity 1.1s var(--ease2),filter 1.1s var(--ease2),transform 1.1s var(--ease2);will-change:opacity,filter,transform}
+.rv.in{opacity:1;filter:none;transform:none}
+:root{--ease2:cubic-bezier(.22,1,.36,1)}
+.tile,.step,.cine>div,#bt-lab,#bt-real,#bt-sim,.bt-scrub{transition:transform .5s var(--ease2),box-shadow .5s var(--ease2)}
+.tile:hover,.step:hover,.cine>div:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 18px 40px rgba(0,0,0,.08)}
+@media (prefers-reduced-motion: reduce){.rv{opacity:1;filter:none;transform:none}}
 #bt-lab{background:var(--band);border-radius:28px;padding:18px}
 #bt-lab canvas{width:100%;display:block;border-radius:18px;background:#060607}
 .bt-presets{display:flex;flex-wrap:wrap;gap:8px;margin:16px 4px 4px}
@@ -174,16 +209,17 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </style></head>
 <body>
 <div id="bt-bar"></div>
-<nav class="toc" aria-label="Sections"><div class="in"><b>BlurTwist</b><a href="#try">Try it</a><a href="#hardware">Hardware</a><a href="#how">Method</a><a href="#results">Results</a><a href="#aperture">Aperture</a><a href="#compare">Compare</a><a href="#real">Real arm</a><a href="#explore">Live</a><a href="projects.html">Projects</a><a href="index.html">Home</a></div></nav>
+<nav class="toc" aria-label="Sections"><div class="in"><b>BlurTwist</b><a href="#results">Results</a><a href="#compare">Before / after</a><a href="#explore">Live</a><a class="pill out" href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="pill solid" href="#lab">Try it</a></div></nav>
 
 <header class="hero">
-<img class="sharp" src="assets/images/projects/blurtwist/real_rig.jpg" alt="">
-<img class="blur" src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken by the camera on the moving robot arm; the box and the room are smeared">
 <div class="over">
-
+<div class="eyebrow">BlurTwist</div>
 <h1>One blurred photo is a speedometer.</h1>
-<p>Motion blur records how the camera moved. BlurTwist reads it back.</p>
+<p>Motion blur records how the camera moved. We read it back.</p>
+<div class="who">Qilong (Jerry) Cheng · University of Toronto · CSC2529 Computational Imaging, 2026</div>
+<div class="cta"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="out" href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf">Poster</a><a class="out" href="#lab">Try it</a></div>
 </div>
+<div class="stage"><img class="sharp" src="assets/images/projects/blurtwist/real_rig.jpg" alt=""><img class="blur" src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken by the camera on the moving robot arm; the box and the room are smeared"></div>
 </header>
 
 <div class="page"><div class="canvas">
@@ -249,7 +285,7 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </section>
 
 <section id="results">
-<div class="open"><h2>On real photos, within 9% of the true turning rate.</h2><p>88 real photos with 5–35 px of blur. Simulation agrees: 0.59°/s.</p></div>
+<div class="open"><h2>On real photos, within 9% of the true turning rate.</h2><p>88 real photos. Simulation agrees.</p></div>
 <div class="tiles">
 <div class="tile key"><b>1.37°/s</b><span>turning-rate error · 9%</span></div>
 <div class="tile"><b>13 mm/s</b><span>speed error · 9%</span></div>
@@ -291,7 +327,7 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </section>
 
 <section id="real">
-<div class="open"><h2>138 real photos. One robot. Every motion.</h2><p>Sony a7R III at 16 mm on a Franka FR3. Pan, tilt, roll, truck, pedestal, dolly and mixed moves, both directions, three speeds, shutters 1/60 to 1/2 s. Truth from the robot's 100 Hz joint log.</p></div>
+<div class="open"><h2>138 real photos. One robot. Every motion.</h2><p>Every move, both directions, three speeds. Truth from the robot.</p></div>
 <div class="stage">
 <div class="pair" style="margin-top:0"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken while the arm moves: the box and the room are smeared" loading="lazy"><figcaption><b>Input</b> · one real photo, 1/8 s</figcaption></figure>
 <figure><img src="assets/images/projects/blurtwist/real_vectors.jpg" alt="Blur vectors measured in each patch (blue) over the blur the robot predicts (white)" loading="lazy"><figcaption><b>Measured</b> · blue, over the robot's prediction in white</figcaption></figure></div>
@@ -300,7 +336,7 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </section>
 
 <section id="explore">
-<div class="open"><h2>Read a real photo. Live.</h2><p>Pick a move. Blue: the streak measured in each patch. White: what the robot's log predicts. The six numbers are solved in your browser from the blue streaks alone. Red: patches the robust fit rejects. Click a patch to drop or add it.</p></div>
+<div class="open"><h2>Read a real photo. Live.</h2><p>Blue: measured. White: the robot. Solved live, in your browser.</p></div>
 <div id="bt-real">
 <div class="rx-chips"></div>
 <canvas aria-label="A real photo from the camera on the robot, with the measured blur streaks drawn over it"></canvas>
@@ -316,17 +352,49 @@ nav.toc a{transition:opacity .3s,color .3s} nav.toc a.cur{opacity:1;color:var(--
 </div>
 </section>
 
+<section id="lab">
+<div class="open"><h2>Run the experiment yourself.</h2><p>Our lab, our depth. Move the camera. Watch it read the blur.</p></div>
+<div id="bt-sim">
+<canvas aria-label="The lab scene blurred by the camera move you set, with the streaks the method measured drawn in blue"></canvas>
+<div class="sm-presets"><button data-p="pan" class="on">Pan</button><button data-p="tilt">Tilt</button><button data-p="roll">Roll</button><button data-p="truck">Slide</button><button data-p="dolly">Push in</button><button data-p="mixed">Mixed</button></div>
+<div class="sm-ctl">
+<label><span>Slide<small><b data-o="vx">0</b> cm/s</small></span><input type="range" data-k="vx" min="-30" max="30" value="0"></label>
+<label><span>Rise<small><b data-o="vy">0</b> cm/s</small></span><input type="range" data-k="vy" min="-30" max="30" value="0"></label>
+<label><span>Push in<small><b data-o="vz">0</b> cm/s</small></span><input type="range" data-k="vz" min="-30" max="30" value="0"></label>
+<label><span>Tilt<small><b data-o="wx">0</b> °/s</small></span><input type="range" data-k="wx" min="-30" max="30" value="0"></label>
+<label><span>Pan<small><b data-o="wy">12</b> °/s</small></span><input type="range" data-k="wy" min="-30" max="30" value="12"></label>
+<label><span>Roll<small><b data-o="wz">0</b> °/s</small></span><input type="range" data-k="wz" min="-30" max="30" value="0"></label>
+<label><span>Shutter<small data-o="sh">1/8 s</small></span><input type="range" data-k="sh" min="0" max="4" step="1" value="3"></label>
+<label style="align-self:end"><span><span><input type="checkbox" data-show checked> show measured streaks</span></span></label>
+</div>
+<p class="sm-note"></p>
+<div class="sm-out"></div>
+</div>
+</section>
+
 <section id="limits">
 <div class="open"><h2>What works, and what is next.</h2></div>
 <div class="two">
 <div><h3>Limits</h3><ul><li>5 to 35 px of blur.</li><li>Small apertures.</li><li>Still scenes.</li><li>Real deblurring gains are small (best +1.6 dB).</li></ul></div>
 <div><h3>Next</h3><ul><li>Calibrate the lens and shoot RAW.</li><li>A defocus-aware model.</li><li>Filled bokeh shapes.</li></ul></div>
 </div>
-<div class="links"><a href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf" target="_blank" rel="noopener">Poster</a><a class="ghost" href="projects.html">All projects</a></div>
+<div class="links"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf" target="_blank" rel="noopener">Report</a><a href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf" target="_blank" rel="noopener">Poster</a><a class="ghost" href="projects.html">All projects</a></div>
+<div class="paper" style="margin-top:72px"><h3>BlurTwist: Motion Blur as a Signal for a Cinema Robot Arm</h3><p class="meta">Qilong (Jerry) Cheng · University of Toronto · CSC2529 Computational Imaging course project, 2026</p>
+<pre>@misc{cheng2026blurtwist,
+  title  = {BlurTwist: Motion Blur as a Signal for a Cinema Robot Arm},
+  author = {Cheng, Qilong},
+  note   = {CSC2529 Computational Imaging course project, University of Toronto},
+  year   = {2026}
+}</pre></div>
 </section>
 
 </div></div>
 <footer>Qilong (Jerry) Cheng · University of Toronto · CSC2529, 2026 · real photos unless marked simulation · <a href="index.html">thejerrycheng.github.io</a></footer>
 <script src="assets/js/blurtwist.js?v=5"></script>
 <script src="assets/js/blurtwist_real.js?v=1"></script>
+<script src="assets/js/blurtwist_lab.js?v=1"></script>
+<script>(function(){var els=document.querySelectorAll('section .open, section .tiles, section .stage, section .steps, section .plots, section .cine>div, #bt-lab, #bt-real, #bt-sim, .bt-scrub, .two, .paper, .facts, section figure');
+if(!('IntersectionObserver' in window))return;var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+els.forEach(function(el,i){el.classList.add('rv');el.style.transitionDelay=((i%4)*70)+'ms';io.observe(el);});})();</script>
+
 </body></html>
