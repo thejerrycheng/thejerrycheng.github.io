@@ -133,7 +133,7 @@ if os.path.exists(p("superdexterity-private.html")):
 
 # ---- 6. the MABEL V2 pages (coming soon). Plaintext kept local as <slug>-private.html; their media
 #         (images, videos, PDFs) lives in assets/private/mabel-v2/ and is published only as .enc ----
-for slug in ("mabel-v2", "mabel-v2-twist-lock"):
+for slug in ("mabel-v2", "mabel-v2-twist-lock", "mabel-v2-power"):
     if os.path.exists(p(slug + "-private.html")):
         enc(p(slug + "-private.html"), p("assets", "private", slug + ".enc"))
 for dirpath, _, files in os.walk(p("assets", "private", "mabel-v2")):
