@@ -162,6 +162,15 @@
     });
   }
 
+  /* Opened from disk: nothing can be fetched, so send the reader to the address that works. */
+  if (window.JCPrivate.local) {
+    var u = window.JCPrivate.localUrl;
+    err.style.lineHeight = '1.6';
+    err.innerHTML = 'Opened as a file, so it cannot be unlocked here. Open <a href="' + u + '">' + u +
+                    '</a> instead<br>(run <code>python3 -m http.server 8791</code> in the site folder if that does not load).';
+    form.style.display = 'none'; tog.parentNode.style.display = 'none';
+    return;
+  }
   if (!window.JCPrivate.supported) {
     err.textContent = 'This browser cannot decrypt here — open the site over https.';
   }

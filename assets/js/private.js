@@ -18,8 +18,9 @@
    Changing the passphrase — re-encrypt every .enc with the new one and replace
    VERIFY:
      node scripts/tools/private_crypto.js verifier --pass '<new>'
-   Needs a secure context (https, or localhost). Opening a private page from
-   file:// will not work: crypto.subtle is not there.
+   Needs http(s): the live site, or localhost (python3 -m http.server 8791 in the
+   site folder). Opening a private page from file:// will not work — the browser
+   refuses to fetch the .enc files from disk — so the gate points at localhost.
    ========================================================================== */
 (function () {
   "use strict";
@@ -105,8 +106,16 @@
   }
 
   /* Fetch a .enc and give back what is inside it. */
+  /* A page opened from disk (file://) cannot fetch its .enc files: the browser blocks it.
+     Say so, and say where the page does open, instead of "Failed to fetch". */
+  var LOCAL = location.protocol === "file:";
+  var LOCAL_URL = "http://localhost:8791/" + location.pathname.split("/").pop();
+  var LOCAL_MSG = "this page was opened as a file, and a browser will not let a file read its encrypted parts. " +
+                  "Open " + LOCAL_URL + " instead (run  python3 -m http.server 8791  in the site folder), or use the live site.";
+
   function bytes(url) {
     if (!KEY) return Promise.reject(new Error("locked"));
+    if (LOCAL) return Promise.reject(new Error(LOCAL_MSG));
     return fetch(url, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error(url + " — " + r.status);
       return r.arrayBuffer();
@@ -116,6 +125,8 @@
   window.JCPrivate = {
     ready:    ready,
     supported: !!subtle,
+    local:    LOCAL,              /* opened from file:// — nothing can be decrypted here */
+    localUrl: LOCAL_URL,          /* where the same page does open */
     unlocked: function () { return !!KEY; },
     unlock:   unlock,
     lock:     function () { KEY = null; write(null); },
