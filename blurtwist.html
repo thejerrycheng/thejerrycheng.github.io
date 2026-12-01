@@ -206,20 +206,43 @@ html{scroll-behavior:smooth}
   .fact{border-left:0;padding:0 8px} .fact .v{font-size:30px} section{padding-block:56px 4px} .steps,.plots,.pair,.two,.cine{grid-template-columns:1fr}
   .stage{padding:18px;border-radius:20px} .open p{font-size:17px} .bt-ctl{grid-template-columns:1fr 1fr} #bt-lab,#bt-shutter{padding:12px;border-radius:20px}
   .bt-read{grid-template-columns:repeat(3,1fr)} .bt-read>em{grid-column:1/-1;margin-top:6px} .cine .full{grid-template-columns:1fr}}
+
+.hstage{max-width:980px;margin:36px auto 0;display:grid;gap:14px}
+.hwipe{max-width:560px;width:100%;margin:0 auto} .hwipe .bt-wipe{border-radius:22px;overflow:hidden}
+.hcap{font-size:14px!important;color:var(--ink-2)!important;margin:10px auto 0!important;max-width:52ch!important} .hcap b{color:var(--ink)}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:8px;align-items:center;text-align:left} .flow figure{margin:0}
+.flow img{border-radius:14px;width:100%;aspect-ratio:3/2;object-fit:cover} .flow .arr{color:var(--ink-2);font-size:22px}
+.flow figcaption{font-size:13px;margin-top:6px;display:flex;gap:6px;align-items:center}
+.flow figcaption i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--hi);color:#fff;font:600 11px/1 var(--display);font-style:normal;flex:none}
+.simblock{margin-top:44px} .open.sub{margin-bottom:18px} .open.sub h3{font:600 clamp(21px,2.6vw,28px)/1.15 var(--display);margin:0} .open.sub p{font-size:17px;margin-top:6px}
+#sim .open .eyebrow{color:var(--hi-deep)}
+@media (max-width:760px){
+  .hero{padding:84px 16px 0!important} .hero h1{font-size:34px!important;max-width:18ch} .hero p{font-size:16px!important}
+  .hero .cta{margin-top:14px!important} .hero .cta a{height:38px!important;padding:0 16px!important;font-size:15px!important}
+  .hstage{margin-top:22px} .flow{grid-template-columns:1fr 1fr 1fr;gap:6px} .flow .arr{display:none} .flow figcaption{font-size:11px;line-height:1.25}
+  section{padding-block:44px 0!important} h2{font-size:28px!important} .open{margin-bottom:20px!important} .open p{font-size:16px!important}
+  .facts{margin-top:32px!important} .tile{padding:14px} .tile b{font-size:26px} .stage{padding:12px!important}
+  .simblock{margin-top:32px} nav.toc .in{gap:14px;padding:10px 14px} nav.toc a[href="#compare"]{display:none}
+  .cine{gap:18px!important} figcaption{font-size:13px}
+}
 </style></head>
 <body>
 <div id="bt-bar"></div>
-<nav class="toc" aria-label="Sections"><div class="in"><b>BlurTwist</b><a href="#results">Results</a><a href="#compare">Before / after</a><a href="#explore">Live</a><a class="pill out" href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="pill solid" href="#lab">Try it</a></div></nav>
+<nav class="toc" aria-label="Sections"><div class="in"><b>BlurTwist</b><a href="#results">Results</a><a href="#compare">Before / after</a><a href="#explore">Live</a><a class="pill out" href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="pill solid" href="#sim">Try it</a></div></nav>
 
 <header class="hero">
 <div class="over">
 <div class="eyebrow">BlurTwist</div>
-<h1>6-DoF camera motion from one blurred photo.</h1>
-<p>Motion blur records how the camera moved. We read it back.</p>
-<div class="who">Qilong (Jerry) Cheng · University of Toronto · CSC2529 Computational Imaging, 2026</div>
-<div class="cta"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="out" href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf">Poster</a><a class="out" href="#lab">Try it</a></div>
+<h1>Blurred photo in. Camera motion and a sharper photo out.</h1>
+<p>A camera on a robot arm. Its motion blur tells us how it moved, in all six axes. That motion then undoes the blur.</p>
+<div class="cta"><a href="#results">Real results</a><a class="out" href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="out" href="#sim">Try it</a></div>
 </div>
-<div class="stage"><img class="sharp" src="assets/images/projects/blurtwist/real_rig_photo.jpg" alt="" style="object-position:50% 40%"><img class="blur" src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken by the camera on the moving robot arm; the box and the room are smeared"></div>
+<div class="hstage">
+<div class="hwipe"><div class="bt-wipe" role="img" aria-label="A real blurred photo and the same photo deblurred with the motion read from it" style="aspect-ratio:660/540"><img src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_box_model.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">deblurred</em></div><p class="hcap"><b>Real photo, 1/4 s roll.</b> Drag: blurred ⟷ deblurred with the motion read from the blur. <b>+1.3 dB · SSIM 0.71 → 0.79</b></p></div>
+<div class="flow"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A blurred photo from the camera on the moving arm"><figcaption><i>1</i>Blurred photo</figcaption></figure><span class="arr">→</span>
+<figure><img src="assets/images/projects/blurtwist/real_vectors.jpg" alt="The blur vectors measured in every patch"><figcaption><i>2</i>6-DoF motion, 1.37°/s error</figcaption></figure><span class="arr">→</span>
+<figure><img src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_box_model.jpg" alt="The deblurred result" style="aspect-ratio:3/2;object-fit:cover"><figcaption><i>3</i>Sharper photo</figcaption></figure></div>
+</div>
 </header>
 
 <div class="page"><div class="canvas">
@@ -231,61 +254,8 @@ html{scroll-behavior:smooth}
 <div class="fact"><div class="v">0</div><div class="k">training images</div></div>
 </div>
 
-<section id="try">
-<div class="open"><h2>Move the camera. Read the streaks.</h2></div>
-<div id="bt-lab">
-<canvas aria-label="A scene of far lights and near chess pieces, smeared by the camera motion you set"></canvas>
-<div class="bt-presets"><button data-preset="hand" class="on">Handheld</button><button data-preset="slide">Slide</button><button data-preset="pan">Pan</button><button data-preset="push">Push in</button><button data-preset="roll">Roll</button><button data-preset="still">Still</button></div>
-<div class="bt-ctl">
-<label><span>Slide<small>cm/s</small></span><input type="range" data-k="vx" min="-30" max="30" step="1" value="0"></label><label><span>Rise<small>cm/s</small></span><input type="range" data-k="vy" min="-30" max="30" step="1" value="0"></label><label><span>Push in<small>cm/s</small></span><input type="range" data-k="vz" min="-40" max="40" step="1" value="0"></label>
-<label><span>Tilt<small>°/s</small></span><input type="range" data-k="wx" min="-30" max="30" step="1" value="0"></label><label><span>Pan<small>°/s</small></span><input type="range" data-k="wy" min="-30" max="30" step="1" value="0"></label><label><span>Roll<small>°/s</small></span><input type="range" data-k="wz" min="-30" max="30" step="1" value="0"></label>
-<label class="wide"><span>Shutter<small data-o="sh">1/30 s</small></span><input type="range" data-k="sh" min="0" max="5" step="1" value="3"></label>
-</div>
-<div class="bt-read"><em>You set</em><div class="row"><span><b>v<sub>x</sub></b><i data-true>0</i></span><span><b>v<sub>y</sub></b><i data-true>0</i></span><span><b>v<sub>z</sub></b><i data-true>0</i></span><span><b>ω<sub>x</sub></b><i data-true>0</i></span><span><b>ω<sub>y</sub></b><i data-true>0</i></span><span><b>ω<sub>z</sub></b><i data-true>0</i></span></div><em>Read from blur</em><div class="row est"><span><b>v<sub>x</sub></b><i data-est>0</i></span><span><b>v<sub>y</sub></b><i data-est>0</i></span><span><b>v<sub>z</sub></b><i data-est>0</i></span><span><b>ω<sub>x</sub></b><i data-est>0</i></span><span><b>ω<sub>y</sub></b><i data-est>0</i></span><span><b>ω<sub>z</sub></b><i data-est>0</i></span></div></div>
-<p class="bt-note"></p>
-</div>
-
-</section>
-
-<section id="setup">
-<div class="open"><h2>The robot is the ruler.</h2></div>
-<div class="stage">
-<div class="bt-fig"><img src="assets/images/projects/blurtwist/setup.png" alt="A Franka FR3 arm carrying a camera, pointed at a chess set">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="54.1" y1="37.5" x2="0" y2="100"/><line x1="54.1" y1="37.5" x2="49.4" y2="100"/></svg>
-<i class="pulse" style="left:54.1%;top:37.5%"></i></div>
-<div class="pair">
-<figure><img src="assets/images/projects/blurtwist/hero_blur.jpg" alt="The blurred photo" loading="lazy"><figcaption><b>Input</b></figcaption></figure>
-<figure><img src="assets/images/projects/blurtwist/hero_vectors.jpg" alt="Blur vectors measured in each patch" loading="lazy"><figcaption><b>Measured</b></figcaption></figure>
-</div>
-</div>
-</section>
-
-<section id="hardware">
-<div class="open"><h2>One print holds the camera.</h2><p>Sony a7R III on the Franka flange. Lens on the wrist axis.</p></div>
-<div class="tiles">
-<div class="tile key"><b>1</b><span>PLA print, 153 g, no supports</span></div>
-<div class="tile"><b>5</b><span>screws, 1 hex key</span></div>
-<div class="tile"><b>1.36 kg</b><span>on the flange, of 3 kg allowed</span></div>
-<div class="tile"><b>70 Hz</b><span>first mode, modelled</span></div>
-</div>
-<div class="stage" style="margin-top:12px">
-<img src="assets/images/projects/blurtwist/mount_side.png" alt="Side view: an orange printed bracket bolted to the robot flange, holding the camera and lens on the flange axis" loading="lazy" style="border-radius:18px;width:100%">
-<figcaption>Side view. Camera and lens are outlines from Sony's outer dimensions. This bracket held the camera for every real photo on this page.</figcaption>
-</div>
-<div class="links"><a href="cinema_robot_mount.html">Assembly guide</a><a class="ghost" href="assets/projects/cinema_mount/franka_a7r3_bracket_print.zip" download>3MF + STL</a><a class="ghost" href="assets/projects/cinema_mount/franka_a7r3_bracket_step.zip" download>STEP</a><a class="ghost" href="assets/projects/cinema_mount/camera_mount.pdf" target="_blank" rel="noopener">Design notes</a></div>
-</section>
-
-<section id="how">
-<div class="open"><h2>Three steps. No learning.</h2></div>
-<div class="steps">
-<div class="step"><i>1</i><div class="viz v1"><svg viewBox="0 0 200 90"><line class="streak" x1="38" y1="58" x2="92" y2="32"/><g transform="translate(150 45)"><circle class="ring" r="30"/><line class="axis" x1="-27" y1="13" x2="27" y2="-13"/><circle class="pk a" cx="-27" cy="13" r="5"/><circle class="pk b" cx="27" cy="-13" r="5"/><circle class="dc" r="2.5"/></g><path class="arrow" d="M104 45h12m-5-5l5 5-5 5"/></svg></div><h3>Measure</h3><p>Cepstrum peak = blur vector.</p></div>
-<div class="step"><i>2</i><div class="viz v2"><span>shutter</span><b>×</b><span>geometry</span><b>×</b><span class="m">motion</span></div><h3>Model</h3><p class="eq"><b>d</b> = τ <b>J</b>(x, Z) <u>ξ</u></p></div>
-<div class="step"><i>3</i><div class="viz v3"><svg viewBox="0 0 200 90"><line style="--r:-75deg;--d:0ms" x1="13" y1="27" x2="31" y2="21"/><line style="--r:-38deg;--d:90ms" x1="44" y1="27" x2="62" y2="21"/><line style="--r:-1deg;--d:180ms" x1="75" y1="27" x2="93" y2="21"/><line style="--r:36deg;--d:270ms" x1="106" y1="27" x2="124" y2="21"/><line style="--r:73deg;--d:360ms" x1="137" y1="27" x2="155" y2="21"/><line style="--r:-40deg;--d:0ms" x1="168" y1="27" x2="186" y2="21"/><line style="--r:-3deg;--d:90ms" x1="13" y1="49" x2="31" y2="43"/><line style="--r:34deg;--d:180ms" x1="44" y1="49" x2="62" y2="43"/><line style="--r:71deg;--d:270ms" x1="75" y1="49" x2="93" y2="43"/><line style="--r:-42deg;--d:360ms" x1="106" y1="49" x2="124" y2="43"/><line style="--r:-5deg;--d:0ms" x1="137" y1="49" x2="155" y2="43"/><line style="--r:32deg;--d:90ms" x1="168" y1="49" x2="186" y2="43"/><line style="--r:69deg;--d:180ms" x1="13" y1="71" x2="31" y2="65"/><line style="--r:-44deg;--d:270ms" x1="44" y1="71" x2="62" y2="65"/><line style="--r:-7deg;--d:360ms" x1="75" y1="71" x2="93" y2="65"/><line style="--r:30deg;--d:0ms" x1="106" y1="71" x2="124" y2="65"/><line style="--r:67deg;--d:90ms" x1="137" y1="71" x2="155" y2="65"/><line style="--r:-46deg;--d:180ms" x1="168" y1="71" x2="186" y2="65"/></svg></div><h3>Solve</h3><p>Robust fit over the patches.</p></div>
-</div>
-</section>
-
 <section id="results">
-<div class="open"><h2>On real photos, within 9% of the true turning rate.</h2><p>88 real photos. Simulation agrees.</p></div>
+<div class="open"><h2>On real photos, within 9% of the true turning rate.</h2><p>88 real photos, truth from the robot log.</p></div>
 <div class="tiles">
 <div class="tile key"><b>1.37°/s</b><span>turning-rate error · 9%</span></div>
 <div class="tile"><b>13 mm/s</b><span>speed error · 9%</span></div>
@@ -293,22 +263,16 @@ html{scroll-behavior:smooth}
 <div class="tile"><b>4.0×</b><span>better with the robot's depth than one plane</span></div>
 </div>
 <figure style="margin-top:12px"><img src="assets/images/projects/blurtwist/real_stats.png" alt="Real results: error against blur length for ours, ours with one plane and Image as an IMU; error by shutter; error by aperture" loading="lazy"><figcaption><b>Real photos</b> · error against blur length, shutter and aperture</figcaption></figure>
-<p class="bt-note" style="margin-top:28px">Simulation, for the theory:</p>
-<div class="plots"><div class="bt-chart" data-chart="{&quot;title&quot;: &quot;Turning-rate error (\u00b0/s)&quot;, &quot;x&quot;: [1.29, 2.59, 5.39, 10.77, 21.55, 40.4], &quot;shutters&quot;: [&quot;1/250&quot;, &quot;1/125&quot;, &quot;1/60&quot;, &quot;1/30&quot;, &quot;1/15&quot;, &quot;1/8&quot;], &quot;truth&quot;: 14.999999999999998, &quot;unit&quot;: &quot;\u00b0/s&quot;, &quot;dec&quot;: 2, &quot;ymin&quot;: 0.2, &quot;ymax&quot;: 300, &quot;yticks&quot;: [1, 10, 100], &quot;series&quot;: [{&quot;name&quot;: &quot;rotation only&quot;, &quot;cls&quot;: &quot;g&quot;, &quot;med&quot;: [97.621, 49.12, 11.429, 4.171, 3.416, 14.84], &quot;q25&quot;: [95.223, 47.328, 9.849, 3.683, 2.743, 14.574], &quot;q75&quot;: [99.837, 49.645, 13.689, 4.827, 3.637, 14.963]}, {&quot;name&quot;: &quot;BlurTwist&quot;, &quot;cls&quot;: &quot;o&quot;, &quot;med&quot;: [129.454, 69.677, 1.782, 0.593, 0.539, 15.197], &quot;q25&quot;: [119.015, 62.738, 1.411, 0.482, 0.325, 14.386], &quot;q75&quot;: [134.721, 72.334, 5.891, 0.807, 7.552, 15.734]}]}"></div><div class="bt-chart" data-chart="{&quot;title&quot;: &quot;Speed error (mm/s)&quot;, &quot;x&quot;: [1.29, 2.59, 5.39, 10.77, 21.55, 40.4], &quot;shutters&quot;: [&quot;1/250&quot;, &quot;1/125&quot;, &quot;1/60&quot;, &quot;1/30&quot;, &quot;1/15&quot;, &quot;1/8&quot;], &quot;truth&quot;: 150.0, &quot;unit&quot;: &quot;mm/s&quot;, &quot;dec&quot;: 0, &quot;ymin&quot;: 5, &quot;ymax&quot;: 4000, &quot;yticks&quot;: [10, 100, 1000], &quot;series&quot;: [{&quot;name&quot;: &quot;BlurTwist&quot;, &quot;cls&quot;: &quot;o&quot;, &quot;med&quot;: [1796.105, 819.33, 35.152, 12.441, 19.529, 149.407], &quot;q25&quot;: [1594.813, 756.693, 26.642, 8.689, 9.554, 107.928], &quot;q75&quot;: [2321.221, 931.302, 139.065, 36.213, 199.845, 173.152]}]}"></div></div>
-
 </section>
 
-<section id="shutter">
-<div class="open"><h2>Too fast, no streak. Too slow, no signal.</h2></div>
-<div id="bt-shutter" class="bt-scrub" data-info="[{&quot;s&quot;: &quot;1/250&quot;, &quot;blur&quot;: &quot;1&quot;, &quot;ok&quot;: false, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_250.jpg&quot;, &quot;res&quot;: &quot;cannot be read&quot;}, {&quot;s&quot;: &quot;1/125&quot;, &quot;blur&quot;: &quot;3&quot;, &quot;ok&quot;: false, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_125.jpg&quot;, &quot;res&quot;: &quot;cannot be read&quot;}, {&quot;s&quot;: &quot;1/60&quot;, &quot;blur&quot;: &quot;5&quot;, &quot;ok&quot;: true, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_60.jpg&quot;, &quot;res&quot;: &quot;1.8\u00b0/s \u00b7 35 mm/s&quot;}, {&quot;s&quot;: &quot;1/30&quot;, &quot;blur&quot;: &quot;11&quot;, &quot;ok&quot;: true, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_30.jpg&quot;, &quot;res&quot;: &quot;0.6\u00b0/s \u00b7 12 mm/s&quot;}, {&quot;s&quot;: &quot;1/15&quot;, &quot;blur&quot;: &quot;22&quot;, &quot;ok&quot;: true, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_15.jpg&quot;, &quot;res&quot;: &quot;0.5\u00b0/s \u00b7 20 mm/s&quot;}, {&quot;s&quot;: &quot;1/8&quot;, &quot;blur&quot;: &quot;40&quot;, &quot;ok&quot;: false, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_8.jpg&quot;, &quot;res&quot;: &quot;cannot be read&quot;}]"><div class="stack"><img class="a" src="assets/images/projects/blurtwist/strip_1_30.jpg" alt="Detail of the simulated photo at the chosen shutter speed"><img class="b off" alt=""></div>
-<input type="range" min="0" max="5" step="1" value="3" aria-label="Shutter speed"><div class="bt-ticks"><span>1/250</span><span>1/125</span><span>1/60</span><span>1/30</span><span>1/15</span><span>1/8</span></div><div class="bt-cap"></div></div>
-</section>
-
-<section id="aperture">
-<div class="open"><h2>Bokeh hides the streaks.</h2></div>
-<div class="bt-scrub" data-info="[{&quot;s&quot;: &quot;f/1.4&quot;, &quot;blur&quot;: &quot;52&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f1p4.jpg&quot;, &quot;res&quot;: &quot;14\u00b0/s: unusable&quot;}, {&quot;s&quot;: &quot;f/2.8&quot;, &quot;blur&quot;: &quot;26&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f2p8.jpg&quot;, &quot;res&quot;: &quot;14\u00b0/s: unusable&quot;}, {&quot;s&quot;: &quot;f/5.6&quot;, &quot;blur&quot;: &quot;13&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f5p6.jpg&quot;, &quot;res&quot;: &quot;8.0\u00b0/s: poor&quot;}, {&quot;s&quot;: &quot;f/11&quot;, &quot;blur&quot;: &quot;7&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f11p0.jpg&quot;, &quot;res&quot;: &quot;8.4\u00b0/s: poor&quot;}, {&quot;s&quot;: &quot;f/22&quot;, &quot;blur&quot;: &quot;3&quot;, &quot;ok&quot;: true, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f22p0.jpg&quot;, &quot;res&quot;: &quot;2.3\u00b0/s \u00b7 19 mm/s&quot;}, {&quot;s&quot;: &quot;pinhole&quot;, &quot;blur&quot;: &quot;0&quot;, &quot;ok&quot;: true, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_finf.jpg&quot;, &quot;res&quot;: &quot;0.6\u00b0/s \u00b7 12 mm/s&quot;}]" data-start="4"><div class="stack"><img class="a" src="assets/images/projects/blurtwist/ap_f22p0.jpg" alt="The simulated photo at the chosen aperture"><img class="b off" alt=""></div>
-<input type="range" min="0" max="5" step="1" value="4" aria-label="Aperture"><div class="bt-ticks"><span>f/1.4</span><span>f/2.8</span><span>f/5.6</span><span>f/11</span><span>f/22</span><span>pinhole</span></div><div class="bt-cap"></div></div>
-
+<section id="real">
+<div class="open"><h2>138 real photos. One robot. Every motion.</h2><p>Every move, both directions, three speeds. Truth from the robot.</p></div>
+<div class="stage">
+<figure style="margin:0"><img src="assets/images/projects/blurtwist/rig_annotated.jpg" alt="The Franka arm holding the Sony camera, with its joints marked, the camera frame at the lens, and the viewing frustum ending in the image the camera records" loading="lazy" style="border-radius:18px;background:#f5f5f7"><figcaption><b>The rig</b> · joints, camera frame, and the image it records</figcaption></figure>
+<div class="pair"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken while the arm moves: the box and the room are smeared" loading="lazy"><figcaption><b>Input</b> · one real photo, 1/8 s</figcaption></figure>
+<figure><img src="assets/images/projects/blurtwist/real_vectors.jpg" alt="Blur vectors measured in each patch (blue) over the blur the robot predicts (white)" loading="lazy"><figcaption><b>Measured</b> · blue, over the robot's prediction in white</figcaption></figure></div>
+<figure style="margin-top:28px"><img src="assets/images/projects/blurtwist/real_gallery.png" alt="Nine real photos, one per camera motion, each with bar charts of the six motion components from the robot, from BlurTwist and from Image as an IMU" loading="lazy"><figcaption><b>Every motion</b> · robot log (grey), ours (orange), Image as an IMU (pink)</figcaption></figure>
+</div>
 </section>
 
 <section id="compare">
@@ -323,16 +287,6 @@ html{scroll-behavior:smooth}
 <div><div class="bt-wipe" role="img" aria-label="The robot draws the aperture" style="aspect-ratio:1/1"><img src="assets/images/projects/blurtwist/rz_orbit_circle.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rz_still_f22.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">f/22, still</em><em class="r">ours: circle orbit</em></div><h3>The robot draws the aperture</h3><p><b>one 1.3 s exposure</b></p></div>
 <div><div class="bt-wipe" role="img" aria-label="Any bokeh" style="aspect-ratio:1/1"><img src="assets/images/projects/blurtwist/rz_orbit_star.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rz_orbit_heart.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">heart</em><em class="r">star</em></div><h3>Any bokeh</h3><p><b>shapes no lens makes</b></p></div>
 <div class="full"><b class="n">12%</b><div><h3 style="margin-top:0">Depth from one blurred frame</h3><p>Streak length is depth (simulation).</p></div></div>
-</div>
-</section>
-
-<section id="real">
-<div class="open"><h2>138 real photos. One robot. Every motion.</h2><p>Every move, both directions, three speeds. Truth from the robot.</p></div>
-<div class="stage">
-<figure style="margin:0"><img src="assets/images/projects/blurtwist/rig_annotated.jpg" alt="The Franka arm holding the Sony camera, with its joints marked, the camera frame at the lens, and the viewing frustum ending in the image the camera records" loading="lazy" style="border-radius:18px;background:#f5f5f7"><figcaption><b>The rig</b> · joints, camera frame, and the image it records</figcaption></figure>
-<div class="pair"><figure><img src="assets/images/projects/blurtwist/real_blur.jpg" alt="A real photo taken while the arm moves: the box and the room are smeared" loading="lazy"><figcaption><b>Input</b> · one real photo, 1/8 s</figcaption></figure>
-<figure><img src="assets/images/projects/blurtwist/real_vectors.jpg" alt="Blur vectors measured in each patch (blue) over the blur the robot predicts (white)" loading="lazy"><figcaption><b>Measured</b> · blue, over the robot's prediction in white</figcaption></figure></div>
-<figure style="margin-top:28px"><img src="assets/images/projects/blurtwist/real_gallery.png" alt="Nine real photos, one per camera motion, each with bar charts of the six motion components from the robot, from BlurTwist and from Image as an IMU" loading="lazy"><figcaption><b>Every motion</b> · robot log (grey), ours (orange), Image as an IMU (pink)</figcaption></figure>
 </div>
 </section>
 
@@ -353,8 +307,34 @@ html{scroll-behavior:smooth}
 </div>
 </section>
 
-<section id="lab">
-<div class="open"><h2>Run the experiment yourself.</h2><p>Our lab, our depth. Move the camera. Watch it read the blur.</p></div>
+<section id="how">
+<div class="open"><h2>Three steps. No learning.</h2></div>
+<div class="steps">
+<div class="step"><i>1</i><div class="viz v1"><svg viewBox="0 0 200 90"><line class="streak" x1="38" y1="58" x2="92" y2="32"/><g transform="translate(150 45)"><circle class="ring" r="30"/><line class="axis" x1="-27" y1="13" x2="27" y2="-13"/><circle class="pk a" cx="-27" cy="13" r="5"/><circle class="pk b" cx="27" cy="-13" r="5"/><circle class="dc" r="2.5"/></g><path class="arrow" d="M104 45h12m-5-5l5 5-5 5"/></svg></div><h3>Measure</h3><p>Cepstrum peak = blur vector.</p></div>
+<div class="step"><i>2</i><div class="viz v2"><span>shutter</span><b>×</b><span>geometry</span><b>×</b><span class="m">motion</span></div><h3>Model</h3><p class="eq"><b>d</b> = τ <b>J</b>(x, Z) <u>ξ</u></p></div>
+<div class="step"><i>3</i><div class="viz v3"><svg viewBox="0 0 200 90"><line style="--r:-75deg;--d:0ms" x1="13" y1="27" x2="31" y2="21"/><line style="--r:-38deg;--d:90ms" x1="44" y1="27" x2="62" y2="21"/><line style="--r:-1deg;--d:180ms" x1="75" y1="27" x2="93" y2="21"/><line style="--r:36deg;--d:270ms" x1="106" y1="27" x2="124" y2="21"/><line style="--r:73deg;--d:360ms" x1="137" y1="27" x2="155" y2="21"/><line style="--r:-40deg;--d:0ms" x1="168" y1="27" x2="186" y2="21"/><line style="--r:-3deg;--d:90ms" x1="13" y1="49" x2="31" y2="43"/><line style="--r:34deg;--d:180ms" x1="44" y1="49" x2="62" y2="43"/><line style="--r:71deg;--d:270ms" x1="75" y1="49" x2="93" y2="43"/><line style="--r:-42deg;--d:360ms" x1="106" y1="49" x2="124" y2="43"/><line style="--r:-5deg;--d:0ms" x1="137" y1="49" x2="155" y2="43"/><line style="--r:32deg;--d:90ms" x1="168" y1="49" x2="186" y2="43"/><line style="--r:69deg;--d:180ms" x1="13" y1="71" x2="31" y2="65"/><line style="--r:-44deg;--d:270ms" x1="44" y1="71" x2="62" y2="65"/><line style="--r:-7deg;--d:360ms" x1="75" y1="71" x2="93" y2="65"/><line style="--r:30deg;--d:0ms" x1="106" y1="71" x2="124" y2="65"/><line style="--r:67deg;--d:90ms" x1="137" y1="71" x2="155" y2="65"/><line style="--r:-46deg;--d:180ms" x1="168" y1="71" x2="186" y2="65"/></svg></div><h3>Solve</h3><p>Robust fit over the patches.</p></div>
+</div>
+</section>
+
+<section id="hardware">
+<div class="open"><h2>One print holds the camera.</h2><p>Sony a7R III on the Franka flange. Lens on the wrist axis.</p></div>
+<div class="tiles">
+<div class="tile key"><b>1</b><span>PLA print, 153 g, no supports</span></div>
+<div class="tile"><b>5</b><span>screws, 1 hex key</span></div>
+<div class="tile"><b>1.36 kg</b><span>on the flange, of 3 kg allowed</span></div>
+<div class="tile"><b>70 Hz</b><span>first mode, modelled</span></div>
+</div>
+<div class="stage" style="margin-top:12px">
+<img src="assets/images/projects/blurtwist/mount_side.png" alt="Side view: an orange printed bracket bolted to the robot flange, holding the camera and lens on the flange axis" loading="lazy" style="border-radius:18px;width:100%">
+<figcaption>Side view. Camera and lens are outlines from Sony's outer dimensions. This bracket held the camera for every real photo on this page.</figcaption>
+</div>
+<div class="links"><a href="cinema_robot_mount.html">Assembly guide</a><a class="ghost" href="assets/projects/cinema_mount/franka_a7r3_bracket_print.zip" download>3MF + STL</a><a class="ghost" href="assets/projects/cinema_mount/franka_a7r3_bracket_step.zip" download>STEP</a><a class="ghost" href="assets/projects/cinema_mount/camera_mount.pdf" target="_blank" rel="noopener">Design notes</a></div>
+</section>
+
+<section id="sim">
+<div class="open"><div class="eyebrow">Simulation</div><h2>Try it yourself.</h2><p>Same method, rendered scenes, exact truth.</p></div>
+<div class="simblock" id="lab">
+<div class="open sub"><h3>Our lab, rendered</h3><p>Move the camera. Watch it read the blur.</p></div>
 <div id="bt-sim">
 <canvas aria-label="The lab scene blurred by the camera move you set, with the streaks the method measured drawn in blue"></canvas>
 <div class="sm-presets"><button data-p="pan" class="on">Pan</button><button data-p="tilt">Tilt</button><button data-p="roll">Roll</button><button data-p="truck">Slide</button><button data-p="dolly">Push in</button><button data-p="mixed">Mixed</button></div>
@@ -371,12 +351,43 @@ html{scroll-behavior:smooth}
 <p class="sm-note"></p>
 <div class="sm-out"></div>
 </div>
+</div>
+<div class="simblock" id="try">
+<div class="open sub"><h3>A chess set, any motion</h3></div>
+<div id="bt-lab">
+<canvas aria-label="A scene of far lights and near chess pieces, smeared by the camera motion you set"></canvas>
+<div class="bt-presets"><button data-preset="hand" class="on">Handheld</button><button data-preset="slide">Slide</button><button data-preset="pan">Pan</button><button data-preset="push">Push in</button><button data-preset="roll">Roll</button><button data-preset="still">Still</button></div>
+<div class="bt-ctl">
+<label><span>Slide<small>cm/s</small></span><input type="range" data-k="vx" min="-30" max="30" step="1" value="0"></label><label><span>Rise<small>cm/s</small></span><input type="range" data-k="vy" min="-30" max="30" step="1" value="0"></label><label><span>Push in<small>cm/s</small></span><input type="range" data-k="vz" min="-40" max="40" step="1" value="0"></label>
+<label><span>Tilt<small>°/s</small></span><input type="range" data-k="wx" min="-30" max="30" step="1" value="0"></label><label><span>Pan<small>°/s</small></span><input type="range" data-k="wy" min="-30" max="30" step="1" value="0"></label><label><span>Roll<small>°/s</small></span><input type="range" data-k="wz" min="-30" max="30" step="1" value="0"></label>
+<label class="wide"><span>Shutter<small data-o="sh">1/30 s</small></span><input type="range" data-k="sh" min="0" max="5" step="1" value="3"></label>
+</div>
+<div class="bt-read"><em>You set</em><div class="row"><span><b>v<sub>x</sub></b><i data-true>0</i></span><span><b>v<sub>y</sub></b><i data-true>0</i></span><span><b>v<sub>z</sub></b><i data-true>0</i></span><span><b>ω<sub>x</sub></b><i data-true>0</i></span><span><b>ω<sub>y</sub></b><i data-true>0</i></span><span><b>ω<sub>z</sub></b><i data-true>0</i></span></div><em>Read from blur</em><div class="row est"><span><b>v<sub>x</sub></b><i data-est>0</i></span><span><b>v<sub>y</sub></b><i data-est>0</i></span><span><b>v<sub>z</sub></b><i data-est>0</i></span><span><b>ω<sub>x</sub></b><i data-est>0</i></span><span><b>ω<sub>y</sub></b><i data-est>0</i></span><span><b>ω<sub>z</sub></b><i data-est>0</i></span></div></div>
+<p class="bt-note"></p>
+</div>
+
+</div>
+<div class="simblock" id="shutter">
+<div class="open sub"><h3>Shutter: too fast, no streak. Too slow, no signal.</h3></div>
+<div id="bt-shutter" class="bt-scrub" data-info="[{&quot;s&quot;: &quot;1/250&quot;, &quot;blur&quot;: &quot;1&quot;, &quot;ok&quot;: false, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_250.jpg&quot;, &quot;res&quot;: &quot;cannot be read&quot;}, {&quot;s&quot;: &quot;1/125&quot;, &quot;blur&quot;: &quot;3&quot;, &quot;ok&quot;: false, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_125.jpg&quot;, &quot;res&quot;: &quot;cannot be read&quot;}, {&quot;s&quot;: &quot;1/60&quot;, &quot;blur&quot;: &quot;5&quot;, &quot;ok&quot;: true, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_60.jpg&quot;, &quot;res&quot;: &quot;1.8\u00b0/s \u00b7 35 mm/s&quot;}, {&quot;s&quot;: &quot;1/30&quot;, &quot;blur&quot;: &quot;11&quot;, &quot;ok&quot;: true, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_30.jpg&quot;, &quot;res&quot;: &quot;0.6\u00b0/s \u00b7 12 mm/s&quot;}, {&quot;s&quot;: &quot;1/15&quot;, &quot;blur&quot;: &quot;22&quot;, &quot;ok&quot;: true, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_15.jpg&quot;, &quot;res&quot;: &quot;0.5\u00b0/s \u00b7 20 mm/s&quot;}, {&quot;s&quot;: &quot;1/8&quot;, &quot;blur&quot;: &quot;40&quot;, &quot;ok&quot;: false, &quot;src&quot;: &quot;assets/images/projects/blurtwist/strip_1_8.jpg&quot;, &quot;res&quot;: &quot;cannot be read&quot;}]"><div class="stack"><img class="a" src="assets/images/projects/blurtwist/strip_1_30.jpg" alt="Detail of the simulated photo at the chosen shutter speed"><img class="b off" alt=""></div>
+<input type="range" min="0" max="5" step="1" value="3" aria-label="Shutter speed"><div class="bt-ticks"><span>1/250</span><span>1/125</span><span>1/60</span><span>1/30</span><span>1/15</span><span>1/8</span></div><div class="bt-cap"></div></div>
+</div>
+<div class="simblock" id="aperture">
+<div class="open sub"><h3>Aperture: bokeh hides the streaks.</h3></div>
+<div class="bt-scrub" data-info="[{&quot;s&quot;: &quot;f/1.4&quot;, &quot;blur&quot;: &quot;52&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f1p4.jpg&quot;, &quot;res&quot;: &quot;14\u00b0/s: unusable&quot;}, {&quot;s&quot;: &quot;f/2.8&quot;, &quot;blur&quot;: &quot;26&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f2p8.jpg&quot;, &quot;res&quot;: &quot;14\u00b0/s: unusable&quot;}, {&quot;s&quot;: &quot;f/5.6&quot;, &quot;blur&quot;: &quot;13&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f5p6.jpg&quot;, &quot;res&quot;: &quot;8.0\u00b0/s: poor&quot;}, {&quot;s&quot;: &quot;f/11&quot;, &quot;blur&quot;: &quot;7&quot;, &quot;ok&quot;: false, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f11p0.jpg&quot;, &quot;res&quot;: &quot;8.4\u00b0/s: poor&quot;}, {&quot;s&quot;: &quot;f/22&quot;, &quot;blur&quot;: &quot;3&quot;, &quot;ok&quot;: true, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_f22p0.jpg&quot;, &quot;res&quot;: &quot;2.3\u00b0/s \u00b7 19 mm/s&quot;}, {&quot;s&quot;: &quot;pinhole&quot;, &quot;blur&quot;: &quot;0&quot;, &quot;ok&quot;: true, &quot;unit&quot;: &quot;px defocus disc&quot;, &quot;src&quot;: &quot;assets/images/projects/blurtwist/ap_finf.jpg&quot;, &quot;res&quot;: &quot;0.6\u00b0/s \u00b7 12 mm/s&quot;}]" data-start="4"><div class="stack"><img class="a" src="assets/images/projects/blurtwist/ap_f22p0.jpg" alt="The simulated photo at the chosen aperture"><img class="b off" alt=""></div>
+<input type="range" min="0" max="5" step="1" value="4" aria-label="Aperture"><div class="bt-ticks"><span>f/1.4</span><span>f/2.8</span><span>f/5.6</span><span>f/11</span><span>f/22</span><span>pinhole</span></div><div class="bt-cap"></div></div>
+
+</div>
+<div class="simblock"><div class="open sub"><h3>The theory, swept</h3><p>Error against blur length, 12 twists per shutter.</p></div>
+<div class="plots"><div class="bt-chart" data-chart="{&quot;title&quot;: &quot;Turning-rate error (\u00b0/s)&quot;, &quot;x&quot;: [1.29, 2.59, 5.39, 10.77, 21.55, 40.4], &quot;shutters&quot;: [&quot;1/250&quot;, &quot;1/125&quot;, &quot;1/60&quot;, &quot;1/30&quot;, &quot;1/15&quot;, &quot;1/8&quot;], &quot;truth&quot;: 14.999999999999998, &quot;unit&quot;: &quot;\u00b0/s&quot;, &quot;dec&quot;: 2, &quot;ymin&quot;: 0.2, &quot;ymax&quot;: 300, &quot;yticks&quot;: [1, 10, 100], &quot;series&quot;: [{&quot;name&quot;: &quot;rotation only&quot;, &quot;cls&quot;: &quot;g&quot;, &quot;med&quot;: [97.621, 49.12, 11.429, 4.171, 3.416, 14.84], &quot;q25&quot;: [95.223, 47.328, 9.849, 3.683, 2.743, 14.574], &quot;q75&quot;: [99.837, 49.645, 13.689, 4.827, 3.637, 14.963]}, {&quot;name&quot;: &quot;BlurTwist&quot;, &quot;cls&quot;: &quot;o&quot;, &quot;med&quot;: [129.454, 69.677, 1.782, 0.593, 0.539, 15.197], &quot;q25&quot;: [119.015, 62.738, 1.411, 0.482, 0.325, 14.386], &quot;q75&quot;: [134.721, 72.334, 5.891, 0.807, 7.552, 15.734]}]}"></div><div class="bt-chart" data-chart="{&quot;title&quot;: &quot;Speed error (mm/s)&quot;, &quot;x&quot;: [1.29, 2.59, 5.39, 10.77, 21.55, 40.4], &quot;shutters&quot;: [&quot;1/250&quot;, &quot;1/125&quot;, &quot;1/60&quot;, &quot;1/30&quot;, &quot;1/15&quot;, &quot;1/8&quot;], &quot;truth&quot;: 150.0, &quot;unit&quot;: &quot;mm/s&quot;, &quot;dec&quot;: 0, &quot;ymin&quot;: 5, &quot;ymax&quot;: 4000, &quot;yticks&quot;: [10, 100, 1000], &quot;series&quot;: [{&quot;name&quot;: &quot;BlurTwist&quot;, &quot;cls&quot;: &quot;o&quot;, &quot;med&quot;: [1796.105, 819.33, 35.152, 12.441, 19.529, 149.407], &quot;q25&quot;: [1594.813, 756.693, 26.642, 8.689, 9.554, 107.928], &quot;q75&quot;: [2321.221, 931.302, 139.065, 36.213, 199.845, 173.152]}]}"></div></div>
+
+</div>
 </section>
 
 <section id="limits">
 <div class="open"><h2>What works, and what is next.</h2></div>
 <div class="two">
-<div><h3>Limits</h3><ul><li>5 to 35 px of blur.</li><li>Small apertures.</li><li>Still scenes.</li><li>Real deblurring gains are small (best +1.6 dB).</li></ul></div>
+<div><h3>Limits</h3><ul><li>5 to 35 px of blur.</li><li>Small apertures.</li><li>Still scenes.</li><li>Real deblurring gains are small (best +1.3 dB).</li></ul></div>
 <div><h3>Next</h3><ul><li>Calibrate the lens and shoot RAW.</li><li>A defocus-aware model.</li><li>Filled bokeh shapes.</li></ul></div>
 </div>
 <div class="links"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf" target="_blank" rel="noopener">Report</a><a href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf" target="_blank" rel="noopener">Poster</a><a class="ghost" href="projects.html">All projects</a></div>
