@@ -436,6 +436,9 @@ html.js .cover-photo { animation: rise .9s var(--ease-out) .18s both; }
   position: relative; border-radius: var(--radius-sm); overflow: hidden; aspect-ratio: 3 / 2;
   background: var(--bone); border: 0;
 }
+/* unpublished projects (catalog "soon"): no image ships, just a quiet placeholder */
+.soon-thumb { display: grid; place-items: center; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(127,127,127,.06) 10px 20px), var(--bone); }
+.soon-thumb span { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
 .pub-thumb img, .pub-thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .pub-thumb .hover-video { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; background: #000; z-index: 3; pointer-events: none; }
 .pub-thumb .hover-video video { object-fit: cover; }
