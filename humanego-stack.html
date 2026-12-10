@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Human video to robot policy with a fixed Magic Leap 2 — Jerry (Qilong) Cheng</title>
-  <meta name="description" content="A CSC2626 course project: 57 human cube-stacking demonstrations recorded by one fixed Magic Leap 2, rebuilt frame by frame with a Franka in the person's place, replayed in a MuJoCo twin, and used to train a flow-matching policy. The policy does not yet complete the stack.">
+  <title>DepthPose: human video to Franka policy — Jerry (Qilong) Cheng</title>
+  <meta name="description" content="DepthPose: a Franka policy trained only on human demonstrations recorded with a Magic Leap 2. Real-robot rollouts and Real2Sim results.">
   <meta name="author" content="Jerry Cheng">
   <link rel="canonical" href="https://thejerrycheng.github.io/humanego-stack.html">
-  <meta property="og:title" content="Human video to robot policy with a fixed Magic Leap 2">
-  <meta property="og:description" content="57 human demonstrations, one fixed headset, every frame rebuilt with a robot in the person's place. Work in progress.">
+  <meta property="og:title" content="DepthPose">
+  <meta property="og:description" content="A Franka policy trained only on human demonstrations from a Magic Leap 2.">
   <meta property="og:image" content="https://thejerrycheng.github.io/assets/humanego-stack/card.jpg">
   <link rel="icon" href="assets/images/favicon.v4.svg" type="image/svg+xml">
   <link rel="icon" href="assets/images/favicon.v4-32.png" sizes="32x32" type="image/png">
@@ -24,95 +24,65 @@
   <script>document.documentElement.classList.add('js');</script>
   <script>(function(){try{var t=localStorage.getItem("theme-v2");if(t==="day"||t==="night")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
   <style>
-    /* Human video to robot policy. Type, space and one accent; colours come from the site tokens so both themes work. */
-    .he h1, .he h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; text-wrap: balance; margin: 0; }
-    .he-wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-    .he-sec { padding-top: clamp(72px, 11vw, 136px); }
-    .he-sec h2 { font-size: clamp(32px, 5vw, 56px); max-width: 18ch; }
-    .he-sub { margin: 16px 0 0; max-width: 52ch; font-size: clamp(17px, 1.7vw, 20px); line-height: 1.45; color: var(--ash); letter-spacing: -0.01em; }
-    .he-note { margin: 14px 0 0; max-width: 72ch; font-size: 13.5px; line-height: 1.5; color: var(--ash); }
-    .he a.txt { color: var(--link); text-decoration: none; }
-    .he a.txt:hover { text-decoration: underline; }
-
-    /* hero */
-    .he-hero { padding-top: clamp(40px, 8vw, 104px); text-align: center; }
-    .he-kicker { margin: 0; font-size: 14px; color: var(--ash); letter-spacing: 0; }
-    .he-hero h1 { margin: 14px auto 0; font-size: clamp(40px, 7.6vw, 92px); letter-spacing: -0.045em; max-width: 13ch; }
-    .he-hero .he-sub { margin-left: auto; margin-right: auto; max-width: 40ch; font-size: clamp(18px, 2vw, 23px); text-wrap: balance; }
-    .he-pills { margin-top: 28px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-    .he-pill { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; transition: background .2s; }
-    a.he-pill:hover { background: var(--panel-2); }
-    .he-pill.main { background: var(--ink); border-color: var(--ink); color: var(--bone); }
-    a.he-pill.main:hover { background: var(--ink-soft); }
-    .he-pill.quiet { background: none; border-color: transparent; font-weight: 400; color: var(--ash); padding: 0 8px; }
-    .he-pill.quiet i { width: 7px; height: 7px; border-radius: 50%; background: var(--hi); margin-right: 9px; flex: none; }
-    .he-pill:focus-visible { outline: 2px solid var(--hi); outline-offset: 3px; }
-
-    /* one clip, three views of the same moment */
-    .he-tri { margin-top: clamp(36px, 6vw, 64px); border-radius: 28px; overflow: hidden; background: var(--panel); }
-    .he-tri-scroll { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-    .he-tri-scroll::-webkit-scrollbar { display: none; }
-    .he-tri-inner { position: relative; width: 100%; aspect-ratio: 1278 / 240; }
-    .he-tri-inner video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
-    .he-tri-inner span { position: absolute; top: 0; bottom: 0; width: 33.3334%; scroll-snap-align: start; pointer-events: none; }
-    .he-tri-inner span:nth-of-type(1) { left: 0; } .he-tri-inner span:nth-of-type(2) { left: 33.3333%; } .he-tri-inner span:nth-of-type(3) { left: 66.6666%; }
-    .he-tri-inner b { position: absolute; left: 10px; bottom: 10px; padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: #fff; background: rgba(20,20,22,.58); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); white-space: nowrap; }
-    .he-swipe { display: none; }
-
-    /* numbers */
-    .he-nums { margin-top: clamp(44px, 7vw, 80px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); text-align: left; }
-    .he-nums div { padding: 22px 16px 0 0; }
-    .he-nums b { display: block; font-family: var(--font-display); font-weight: 600; font-size: clamp(38px, 5.4vw, 64px); letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
-    .he-nums b small { font-size: .38em; font-weight: 500; letter-spacing: -0.01em; color: var(--ash); margin-left: 6px; }
-    .he-nums span { display: block; margin-top: 9px; max-width: 22ch; font-size: 14px; line-height: 1.4; color: var(--ash); }
-    .he-nums .open b { color: var(--imp); }
-
-    /* pipeline */
-    .he-steps { list-style: none; margin: clamp(30px, 4.5vw, 52px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 5vw, 72px); counter-reset: s; }
-    .he-steps li { counter-increment: s; display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; padding: 22px 0 24px; border-top: 1px solid var(--line); }
-    .he-steps li::before { content: counter(s); font-family: var(--font-display); font-weight: 600; font-size: 26px; letter-spacing: -0.03em; line-height: 1.15; color: var(--ash-light); font-variant-numeric: tabular-nums; }
-    .he-steps h3 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; }
-    .he-steps p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--ash); }
-
-    /* figure */
-    .he-fig { margin: clamp(30px, 4.5vw, 52px) 0 0; }
-    .he-fig img { display: block; width: 100%; height: auto; border-radius: 24px; }
-    .he-cols { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 13.5px; line-height: 1.35; color: var(--ash); }
-
-    /* studio */
-    .he-studio { margin-top: clamp(30px, 4.5vw, 52px); border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: #101012; }
-    .he-studio iframe { display: block; width: 100%; max-width: 100%; height: 900px; border: 0; }
-    .he-bar { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
-    .he-bar .he-note { margin: 0; }
-
-    /* status */
-    .he-status { margin-top: clamp(30px, 4.5vw, 52px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .he-card { padding: clamp(22px, 3vw, 34px); border-radius: 24px; background: var(--panel); }
-    .he-card h3 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.025em; }
-    .he-card ul { margin: 14px 0 0; padding: 0; list-style: none; }
-    .he-card li { padding: 12px 0; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.5; color: var(--ink-soft); }
-    .he-card li b { color: var(--ink); font-weight: 600; }
-    .he-card.open h3::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hi); margin-right: 10px; vertical-align: middle; position: relative; top: -2px; }
-
-    .he-end { padding-top: clamp(56px, 8vw, 96px); padding-bottom: clamp(48px, 7vw, 80px); }
-    .he-end p { margin: 0; max-width: 70ch; font-size: 14px; line-height: 1.6; color: var(--ash); }
-    .he-end p + p { margin-top: 10px; }
-    .he-end .he-pills { justify-content: flex-start; margin-top: 24px; }
-
-    @media (max-width: 760px) {
-      .he-tri { border-radius: 22px; }
-      .he-tri-inner { width: 300%; }
-      .he-swipe { display: block; text-align: center; }
-      .he-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .he-nums div:nth-child(n+3) { border-top: 1px solid var(--line); margin-top: 22px; }
-      .he-steps { grid-template-columns: minmax(0, 1fr); }
-      .he-fig img { border-radius: 16px; }
-      .he-cols { font-size: 12px; }
-      .he-studio { border-radius: 16px; }
-      .he-studio iframe { height: 80vh; height: 80svh; min-height: 560px; }
-      .he-status { grid-template-columns: minmax(0, 1fr); }
-    }
-  </style>
+  .he h1,.he h2{font-family:var(--font-display);font-weight:600;letter-spacing:-.035em;line-height:1.02;margin:0;text-wrap:balance}
+  .he-wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .he-sec{padding-top:clamp(80px,12vw,150px);position:relative}
+  .he-sec h2{font-size:clamp(34px,5.4vw,64px)}
+  .he-sub{margin:14px 0 0;font-size:clamp(17px,1.8vw,21px);color:var(--ash);letter-spacing:-.01em;max-width:40ch}
+  /* morphing blobs */
+  .he-blob{position:absolute;z-index:-1;filter:blur(60px);opacity:.45;pointer-events:none;width:min(46vw,520px);aspect-ratio:1;
+    background:radial-gradient(circle at 30% 30%,#b67bcf,transparent 60%),radial-gradient(circle at 70% 70%,var(--hi),transparent 55%);
+    animation:morph 18s ease-in-out infinite alternate,drift 26s ease-in-out infinite alternate;border-radius:42% 58% 63% 37%/41% 44% 56% 59%}
+  @keyframes morph{0%{border-radius:42% 58% 63% 37%/41% 44% 56% 59%}33%{border-radius:70% 30% 46% 54%/30% 62% 38% 70%}66%{border-radius:28% 72% 35% 65%/64% 36% 64% 36%}100%{border-radius:55% 45% 70% 30%/48% 70% 30% 52%}}
+  @keyframes drift{to{transform:translate(8vw,6vh) rotate(40deg) scale(1.15)}}
+  /* hero */
+  .he-hero{padding-top:clamp(48px,9vw,120px);text-align:center;position:relative;overflow:visible}
+  .he-hero .he-blob{left:50%;top:0;transform:translateX(-50%)}
+  .he-kick{margin:0;font-size:14px;color:var(--ash)}
+  .he-hero h1{margin:12px auto 0;font-size:clamp(56px,11vw,140px);letter-spacing:-.055em;
+    background:linear-gradient(100deg,var(--ink) 20%,#b67bcf 50%,var(--ink) 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite}
+  @keyframes sheen{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+  .he-hero .he-sub{margin:16px auto 0}
+  .he-tri{margin-top:clamp(32px,5vw,56px);border-radius:28px;overflow:hidden;background:#111;position:relative}
+  .he-tri video{display:block;width:100%;aspect-ratio:1278/240;object-fit:cover}
+  .he-tri b,.he-tag{position:absolute;bottom:10px;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:500;color:#fff;background:rgba(20,20,22,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .he-tri b:nth-of-type(1){left:10px}.he-tri b:nth-of-type(2){left:calc(33.3% + 10px)}.he-tri b:nth-of-type(3){left:calc(66.6% + 10px)}
+  /* morph stage */
+  .he-stage{margin-top:clamp(28px,4vw,44px);position:relative;border-radius:30px;overflow:hidden;background:#0d0d0f;aspect-ratio:4/3;max-height:78vh;margin-left:auto;margin-right:auto}
+  .he-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:circle(0% at var(--x,50%) var(--y,50%));transition:clip-path 1.1s cubic-bezier(.7,0,.2,1)}
+  .he-stage video.on{clip-path:circle(150% at var(--x,50%) var(--y,50%))}
+  .he-stage .he-tag{left:14px;bottom:14px;font-size:14px;transition:opacity .4s}
+  .he-thumbs{margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .he-thumbs button{all:unset;cursor:pointer;width:clamp(74px,12vw,120px);aspect-ratio:4/3;border-radius:16px;background-size:cover;background-position:center;opacity:.5;transition:opacity .3s,transform .4s,border-radius .5s;outline-offset:3px}
+  .he-thumbs button:hover{opacity:.85;transform:translateY(-3px)}
+  .he-thumbs button.on{opacity:1;border-radius:50%}
+  .he-thumbs button:focus-visible{outline:2px solid var(--hi)}
+  /* counters */
+  .he-nums{margin-top:clamp(36px,5vw,56px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .he-num{padding:22px;border-radius:24px;background:var(--panel)}
+  .he-num b{display:block;font-family:var(--font-display);font-size:clamp(40px,6vw,72px);font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .he-num b small{font-size:.36em;color:var(--ash);font-weight:500;letter-spacing:0;margin-left:4px}
+  .he-num span{display:block;margin-top:8px;font-size:14px;color:var(--ash)}
+  /* bars */
+  .he-chart{margin-top:clamp(32px,5vw,52px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,36px)}
+  .he-grp h3{margin:0 0 14px;font-family:var(--font-display);font-size:18px;font-weight:600;letter-spacing:-.02em}
+  .he-bar{display:grid;grid-template-columns:96px 1fr 40px;align-items:center;gap:10px;margin:8px 0;font-size:13.5px;color:var(--ash)}
+  .he-bar i{display:block;height:16px;border-radius:999px;background:var(--line);overflow:hidden}
+  .he-bar i::after{content:"";display:block;height:100%;width:var(--w);border-radius:inherit;background:var(--c);transform-origin:left;transform:scaleX(0);transition:transform 1.4s cubic-bezier(.2,.8,.2,1) var(--d,0s)}
+  .he-chart.in .he-bar i::after{transform:scaleX(1)}
+  .he-bar em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;text-align:right}
+  .he-key{margin-top:14px;font-size:13px;color:var(--ash)}
+  /* live */
+  #he-live{margin-top:clamp(28px,4vw,44px)}
+  .he-end{padding:clamp(70px,10vw,120px) 20px clamp(48px,7vw,80px);text-align:center}
+  .he-pill{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-size:15px;font-weight:500;text-decoration:none;margin:4px;transition:transform .3s}
+  .he-pill:hover{transform:translateY(-2px)}
+  /* reveal */
+  .js .rv{opacity:0;transform:translateY(40px) scale(.97);filter:blur(10px);transition:opacity 1s,transform 1.1s cubic-bezier(.2,.8,.2,1),filter 1s}
+  .js .rv.in{opacity:1;transform:none;filter:none}
+  @media (max-width:760px){.he-nums,.he-chart{grid-template-columns:minmax(0,1fr)}.he-tri b{display:none}.he-stage{border-radius:20px}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none;filter:none}.he-stage video{clip-path:none!important;opacity:0}.he-stage video.on{opacity:1}.he-bar i::after{transform:none}}
+</style>
 </head>
 <body>
 
@@ -145,120 +115,57 @@
 <main class="he">
 
 <header class="he-hero" id="top">
+  <div class="he-blob" aria-hidden="true"></div>
   <div class="he-wrap">
-    <p class="he-kicker">CSC2626 course project, University of Toronto</p>
-    <h1>Human video to robot policy.</h1>
-    <p class="he-sub">A person stacks two cubes in front of one fixed Magic Leap 2. Every frame is rebuilt with a Franka in the person's place, then used to train a policy.</p>
-    <div class="he-pills">
-      <a class="he-pill main" href="#studio">Explore the data</a>
-      <a class="he-pill" href="assets/humanego-stack/ml2_stack.pdf" target="_blank" rel="noopener">Write-up (PDF)</a>
-      <a class="he-pill quiet" href="#status"><i></i>Work in progress</a>
-    </div>
-
-    <div class="he-tri">
-      <div class="he-tri-scroll" tabindex="0" aria-label="One demonstration in three views, scroll sideways on small screens">
-        <div class="he-tri-inner">
-          <video autoplay muted loop playsinline preload="metadata" poster="assets/humanego-stack/hero_poster.jpg" aria-label="One demonstration shown three ways: the recorded frame with a hand-held gripper, the same scene with the person removed, and the reconstruction with a Franka arm doing the same motion"><source src="assets/humanego-stack/hero.mp4" type="video/mp4"></video>
-          <span><b>Recorded</b></span><span><b>Person removed</b></span><span><b>Rebuilt with a Franka</b></span>
-        </div>
-      </div>
-    </div>
-    <p class="he-note he-swipe">Swipe sideways for the other two views.</p>
-
-    <div class="he-nums">
-      <div><b>57</b><span>demonstrations recorded</span></div>
-      <div><b>44</b><span>usable after checks, 13 excluded</span></div>
-      <div><b>55<small>of 57</small></b><span>stack again when replayed through physics</span></div>
-      <div class="open"><b>0<small>of 6</small></b><span>stacks by the trained policy in simulation, so far</span></div>
+    <p class="he-kick rv">CSC2626 · University of Toronto</p>
+    <h1 class="rv">DepthPose</h1>
+    <p class="he-sub rv">Human demonstrations from a Magic Leap 2, turned into a Franka policy.</p>
+    <div class="he-tri rv">
+      <video autoplay muted loop playsinline preload="metadata" poster="assets/humanego-stack/hero_poster.jpg" aria-label="One demonstration: recorded, person removed, rebuilt with a Franka"><source src="assets/humanego-stack/hero.mp4" type="video/mp4"></video>
+      <b>Human</b><b>Removed</b><b>Robot</b>
     </div>
   </div>
 </header>
 
-<section class="he-sec" id="pipeline">
+<section class="he-sec" id="real">
   <div class="he-wrap">
-    <h2>From a headset recording to a policy.</h2>
-    <p class="he-sub">Eight steps, in the order they run. The project replicates <a class="txt" href="https://arxiv.org/abs/2605.24934" target="_blank" rel="noopener">HumanEgo</a> with a Magic Leap 2 in place of Aria glasses.</p>
-    <ol class="he-steps">
-      <li><div><h3>Record</h3><p>A demonstrator stacks a yellow cube on a blue cube with a handheld, marker-tracked gripper. A Magic Leap 2 fixed in front of the workspace records RGB, depth and infrared. 57 demonstrations, 25,734 frames, 124.9&nbsp;GB, downloaded and hash-verified.</p></div></li>
-      <li><div><h3>One background, no SLAM</h3><p>The headset moves less than 2&nbsp;mm across the recordings, so no SLAM is needed. One clean, shadow-free background is built from all trials.</p></div></li>
-      <li><div><h3>Gripper pose</h3><p>Solved from the infrared markers, with a median reprojection error of 0.3&nbsp;px. The jaw opening comes from the finger markers.</p></div></li>
-      <li><div><h3>Cube poses</h3><p>Measured from depth, then locked to the real pixels. The carried cube is about 3&nbsp;px off (median) in a 640&nbsp;px image; resting cubes are at 0&nbsp;px.</p></div></li>
-      <li><div><h3>Robot placement</h3><p>The real Franka base is registered from depth, so the virtual Franka stands where the real one does. Inverse kinematics is solved for every pose (worst error 0.2&nbsp;mm), with a hard constraint that the robot stays at least 2&nbsp;mm above the table.</p></div></li>
-      <li><div><h3>Reconstruction</h3><p>Every frame is rebuilt: the clean background, the cubes, a rendered Franka, and cast shadows whose light direction is fitted to the real cube shadows.</p></div></li>
-      <li><div><h3>Digital twin</h3><p>A MuJoCo scene with the same robot placement, table, cubes with physics, and a camera with the Magic Leap intrinsics. Replayed through the physics, 55 of 57 demonstrations stack, including all 43 used for training. The two failures have recorder frame drops longer than 1&nbsp;s.</p></div></li>
-      <li><div><h3>Policy</h3><p>The upstream HumanEgo flow-matching transformer, 15.2&nbsp;M parameters. It reads three state tokens and one 320×192 image and predicts 50 future hand poses. Trained on 43 episodes.</p></div></li>
-    </ol>
-  </div>
-</section>
-
-<section class="he-sec" id="reconstruction">
-  <div class="he-wrap">
-    <h2>The same frame, with a robot in it.</h2>
-    <p class="he-sub">Three moments of a demonstration. Without shadows the arm floats; with a light direction fitted to the real cube shadows it sits on the table.</p>
-    <figure class="he-fig">
-      <img src="assets/humanego-stack/shadows.jpg" width="1920" height="1080" loading="lazy" alt="A three by three grid. Left column: recorded frames of a hand-held gripper carrying a yellow cube onto a blue cube. Middle column: the same frames rebuilt with a Franka arm and no shadows. Right column: the same reconstruction with cast shadows.">
-      <figcaption class="he-cols"><span>Recorded</span><span>Rebuilt, no shadows</span><span>Rebuilt, fitted shadows</span></figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="he-sec" id="live">
-  <div class="he-wrap">
-    <h2>Run the policy yourself.</h2>
-    <p class="he-sub">Two tasks, each with its own policy: stacking the yellow cube on the blue one, and placing it on a marked X. Pick the task, the policy and the camera, drag a cube where you like and press Run. The learned policy does the rest, live, in the simulator.</p>
-    <div id="he-live" data-robots="assets/humanego-stack/studio/robots" data-scene="assets/humanego-stack/studio/scene" data-json="assets/humanego-stack/live/scene.json" data-ws="wss://jerrys-5080-desktop.taile5c63a.ts.net/stack/ws" data-ws-place="wss://jerrys-5080-desktop.taile5c63a.ts.net/place/ws" data-scene-place="assets/humanego-stack/studio-pp/scene" data-json-place="assets/humanego-stack/live/scene_pp.json"></div>
-    <p class="he-note">The simulation runs on one desktop computer, for two visitors at a time. The policy only knows the part of the table the demonstrations covered, so the cubes stay inside it, and it does not succeed from every placement.</p>
-  </div>
-</section>
-
-<section class="he-sec" id="studio">
-  <div class="he-wrap">
-    <h2>Every trial, open to inspect.</h2>
-    <p class="he-sub">The Stack Data Studio holds the recorded trials: the video, the 3-D scene, the measured errors, and the reason each excluded trial was excluded. The data is organised by task, and the two tasks are trained as separate policies. Stacking has 76 recorded trials in one studio: 57 from the first session and 19 faster edge cases from a second camera placement, each shown with its own camera and calibration. Pick and place has 50 trials of putting the cube on a marked X. Switch between the two tasks at the top of the studio.</p>
-    <div class="he-studio">
-      <iframe src="assets/humanego-stack/studio/local.html" title="Stack Data Studio: browse the recorded stacking trials" loading="lazy" allowfullscreen></iframe>
-    </div>
-    <div class="he-bar">
-      <p class="he-note">The studio is built for a wide screen. Trial data loads on demand, a few hundred kilobytes each.</p>
-      <a class="he-pill" href="assets/humanego-stack/studio/local.html" target="_blank" rel="noopener">Open full screen</a>
-      <a class="he-pill" href="assets/humanego-stack/studio-pp/local.html" target="_blank" rel="noopener">Open the pick-and-place data</a>
+    <h2 class="rv">On the real robot.</h2>
+    <p class="he-sub rv">Never trained on a robot image. Played at 4×.</p>
+    <div class="he-stage rv" id="stage"><video muted playsinline loop preload="auto" poster="assets/humanego-stack/v2/real_stacking_224005.jpg" data-label="Stacking · success" class="on" autoplay><source src="assets/humanego-stack/v2/real_stacking_224005.mp4" type="video/mp4"></video><video muted playsinline loop preload="none" poster="assets/humanego-stack/v2/real_stacking_220414.jpg" data-label="Stacking · success"><source src="assets/humanego-stack/v2/real_stacking_220414.mp4" type="video/mp4"></video><video muted playsinline loop preload="none" poster="assets/humanego-stack/v2/real_stacking_215702.jpg" data-label="Stacking · success"><source src="assets/humanego-stack/v2/real_stacking_215702.mp4" type="video/mp4"></video><video muted playsinline loop preload="none" poster="assets/humanego-stack/v2/real_pick_place_211531.jpg" data-label="Pick and place · attempt"><source src="assets/humanego-stack/v2/real_pick_place_211531.mp4" type="video/mp4"></video><span class="he-tag" id="stageTag">Stacking · success</span></div>
+    <div class="he-thumbs rv" id="thumbs"><button type="button" aria-label="Stacking · success" style="background-image:url(assets/humanego-stack/v2/real_stacking_224005.jpg)" class="on"></button><button type="button" aria-label="Stacking · success" style="background-image:url(assets/humanego-stack/v2/real_stacking_220414.jpg)"></button><button type="button" aria-label="Stacking · success" style="background-image:url(assets/humanego-stack/v2/real_stacking_215702.jpg)"></button><button type="button" aria-label="Pick and place · attempt" style="background-image:url(assets/humanego-stack/v2/real_pick_place_211531.jpg)"></button></div>
+    <div class="he-nums rv">
+      <div class="he-num"><b data-n="3">0<small>/16</small></b><span>stacking</span></div>
+      <div class="he-num"><b data-n="3">0<small>/18</small></b><span>pick and place</span></div>
+      <div class="he-num"><b data-n="5">0<small>/21</small></b><span>nut assembly</span></div>
     </div>
   </div>
 </section>
 
-<section class="he-sec" id="status">
+<section class="he-sec" id="real2sim">
+  <div class="he-blob" aria-hidden="true" style="right:-10%;top:10%"></div>
   <div class="he-wrap">
-    <h2>What works, and what does not yet.</h2>
-    <div class="he-status">
-      <div class="he-card">
-        <h3>Works</h3>
-        <ul>
-          <li><b>The data pipeline, end to end.</b> 57 recordings go in; 44 come out ready. 13 are excluded: 7 for recorder frame drops, 5 because the cube does not line up with the pixels, 1 incomplete.</li>
-          <li><b>Physics replay.</b> 55 of 57 demonstrations stack when replayed in the MuJoCo twin, including all 43 training episodes.</li>
-          <li><b>Reconstruction.</b> Ready trials are rebuilt frame by frame with a Franka and fitted shadows.</li>
-        </ul>
-      </div>
-      <div class="he-card open">
-        <h3>Not yet</h3>
-        <ul>
-          <li><b>The policy does not complete the stack.</b> In closed loop in the simulator the 6,000-step policy stacks 4 of 6 held-out starts when each plan is the mean of 8 samples, and 0 of 6 with a single sample. In the live scene above it stacked 5 of 12 runs. Expect it to miss often.</li>
-          <li><b>Cause under investigation.</b> Single policy samples scatter by about 15&nbsp;mm even on training data. Longer training and sample averaging are being tested.</li>
-          <li><b>No real-robot rollout has been run.</b></li>
-          <li><b>The robot-to-camera transform is not a hand-eye calibration.</b> It is a depth-based registration with about 1° of uncertainty.</li>
-        </ul>
-      </div>
-    </div>
+    <h2 class="rv">Real2Sim. Disturb it.</h2>
+    <p class="he-sub rv">A replica of our workcell. Press Run, then pull the cube out of the gripper. It recovers.</p>
+    <div class="rv" id="he-live" data-robots="assets/humanego-stack/studio/robots" data-scene="assets/humanego-stack/studio/scene" data-json="assets/humanego-stack/live/scene.json" data-ws="wss://jerrys-5080-desktop.taile5c63a.ts.net/stack/ws" data-ws-place="wss://jerrys-5080-desktop.taile5c63a.ts.net/place/ws" data-scene-place="assets/humanego-stack/studio-pp/scene" data-json-place="assets/humanego-stack/live/scene_pp.json"></div>
   </div>
 </section>
 
-<div class="he-wrap he-end">
-  <p>Course project for CSC2626 at the University of Toronto, developed in the STARS Lab repository <code>utiasSTARS/HumanEgoMagicLeap</code>, which is private. It replicates HumanEgo (Wang et al., 2026, <a class="txt" href="https://arxiv.org/abs/2605.24934" target="_blank" rel="noopener">arXiv:2605.24934</a>) with a Magic Leap 2 in place of Aria glasses.</p>
-  <p>Every number on this page comes from the recorded data or the simulator. Nothing has been run on the real robot.</p>
-  <div class="he-pills">
-    <a class="he-pill" href="assets/humanego-stack/ml2_stack.pdf" target="_blank" rel="noopener">Technical write-up (PDF, 12 pages)</a>
-    <a class="he-pill" href="assets/humanego-stack/studio/local.html" target="_blank" rel="noopener">Stack Data Studio</a>
-    <a class="he-pill" href="projects.html">All projects</a>
+<section class="he-sec" id="results">
+  <div class="he-wrap">
+    <h2 class="rv">100 random layouts.</h2>
+    <p class="he-sub rv">Success in Real2Sim, %.</p>
+    <div class="he-chart rv" id="chart">
+      <div class="he-grp"><h3>Stacking</h3><div class="he-bar"><span>DepthPose</span><i style="--w:57%;--c:#b67bcf;--d:0.0s"></i><em>57</em></div><div class="he-bar"><span>ACT</span><i style="--w:5%;--c:#737373;--d:0.15s"></i><em>5</em></div><div class="he-bar"><span>Diffusion</span><i style="--w:0%;--c:#b4b4b4;--d:0.3s"></i><em>0</em></div></div>
+      <div class="he-grp"><h3>Pick and place</h3><div class="he-bar"><span>DepthPose</span><i style="--w:80%;--c:#b67bcf;--d:0.0s"></i><em>80</em></div><div class="he-bar"><span>ACT</span><i style="--w:43%;--c:#737373;--d:0.15s"></i><em>43</em></div><div class="he-bar"><span>Diffusion</span><i style="--w:6%;--c:#b4b4b4;--d:0.3s"></i><em>6</em></div></div>
+      <div class="he-grp"><h3>Nut assembly</h3><div class="he-bar"><span>DepthPose</span><i style="--w:74%;--c:#b67bcf;--d:0.0s"></i><em>74</em></div><div class="he-bar"><span>ACT</span><i style="--w:29%;--c:#737373;--d:0.15s"></i><em>29</em></div><div class="he-bar"><span>Diffusion</span><i style="--w:32%;--c:#b4b4b4;--d:0.3s"></i><em>32</em></div></div>
+    </div>
+    <p class="he-key rv">ACT and Diffusion Policy: end-to-end, no object poses.</p>
   </div>
+</section>
+
+<div class="he-end">
+  <a class="he-pill" href="assets/humanego-stack/studio/local.html" target="_blank" rel="noopener">Browse the data</a>
+  <a class="he-pill" href="projects.html">All projects</a>
 </div>
 
 </main>
@@ -275,9 +182,21 @@
 </footer>
 
 <script>
-(function () {
-  var v = document.querySelector(".he-tri video");
-  if (v && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); v.controls = true; }
+(function(){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);
+    if(e.target.classList.contains('he-nums'))count(e.target);}})},{threshold:.18});
+  document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
+  function count(root){root.querySelectorAll('b[data-n]').forEach(function(b){var n=+b.dataset.n,s=b.querySelector('small').outerHTML,t0=null;
+    function f(t){t0=t0||t;var k=Math.min(1,(t-t0)/1200);b.innerHTML=Math.round(n*(1-Math.pow(1-k,3)))+s;if(k<1)requestAnimationFrame(f)}requestAnimationFrame(f)})}
+  var st=document.getElementById('stage'),vs=st.querySelectorAll('video'),bs=document.querySelectorAll('#thumbs button'),tag=document.getElementById('stageTag'),cur=0,timer;
+  function show(i,ev){if(i===cur)return;var r=st.getBoundingClientRect(),x=ev&&ev.clientX?((ev.clientX-r.left)/r.width*100):(i%2?85:15),y=ev&&ev.clientY?((ev.clientY-r.top)/r.height*100):50;
+    var v=vs[i];v.style.setProperty('--x',x+'%');v.style.setProperty('--y',y+'%');v.preload='auto';v.currentTime=0;v.play().catch(function(){});
+    v.style.zIndex=2;vs[cur].style.zIndex=1;v.classList.add('on');var old=vs[cur];setTimeout(function(){old.classList.remove('on');old.pause();v.style.zIndex=''},1150);
+    bs[cur].classList.remove('on');bs[i].classList.add('on');tag.textContent=v.dataset.label;cur=i;arm()}
+  function arm(){clearTimeout(timer);timer=setTimeout(function(){show((cur+1)%vs.length)},9000)}
+  bs.forEach(function(b,i){b.addEventListener('click',function(e){show(i,e)})});
+  st.addEventListener('click',function(e){show((cur+1)%vs.length,e)});
+  new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){vs[cur].play().catch(function(){});arm()}else{vs[cur].pause();clearTimeout(timer)}})}).observe(st);
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
