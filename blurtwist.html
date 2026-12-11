@@ -225,6 +225,29 @@ html{scroll-behavior:smooth}
   .simblock{margin-top:32px} nav.toc .in{gap:14px;padding:10px 14px} nav.toc a[href="#compare"]{display:none}
   .cine{gap:18px!important} figcaption{font-size:13px}
 }
+
+/* compact layout: about twice as much on one screen */
+body{font-size:16px}
+.hero{padding:80px 22px 0}
+.hero .eyebrow{font-size:17px} .hero h1{font-size:clamp(32px,4.4vw,54px)} .hero p{font-size:17px;margin-top:2px}
+.hero .who{font-size:14px} .hero .cta{margin-top:14px} .hero .cta a{height:38px;padding:0 18px;font-size:15px}
+.hero .stage{margin-top:22px;max-width:860px}
+.hstage{margin-top:18px;gap:10px}
+.facts{margin-top:26px} .fact .v{font-size:30px} .fact .k{font-size:13px}
+section{padding-block:48px 10px}
+h2{font-size:clamp(24px,2.8vw,34px)}
+.open{margin:0 auto 18px;max-width:820px} .open p{font-size:16px;margin-top:6px}
+.open.sub{margin:22px auto 10px} .open.sub h3{font-size:19px;margin:0}
+.stage{padding:18px 18px 14px;border-radius:22px}
+#bt-lab,#bt-real,#bt-sim,#bt-shutter,.bt-scrub{padding:12px;border-radius:22px}
+.tile{padding:14px;border-radius:16px} .tile b{font-size:28px}
+.step{padding:16px;border-radius:16px} .step h3{font-size:18px;margin:10px 0 4px} .step p{font-size:14px}
+.cine>div{padding:14px;border-radius:16px} .cine h3{font-size:18px;margin-top:10px} .cine p{font-size:14px}
+.two>div{padding:16px;border-radius:16px} .two h3{font-size:18px} .two ul{font-size:14px}
+figcaption{font-size:13px;margin-top:6px}
+.links{margin-top:18px} footer{margin-top:48px}
+.simblock{margin-top:24px}
+@media (max-width:760px){section{padding-block:36px 6px} .hero{padding-top:72px} .simblock{margin-top:18px}}
 </style></head>
 <body>
 <div id="bt-bar"></div>
@@ -235,7 +258,7 @@ html{scroll-behavior:smooth}
 <div class="eyebrow">BlurTwist</div>
 <h1>Blurred photo in. Camera motion and a sharper photo out.</h1>
 <p>A camera on a robot arm. Its motion blur tells us how it moved, in all six axes. That motion then undoes the blur.</p>
-<div class="cta"><a href="#results">Real results</a><a class="out" href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="out" href="#sim">Try it</a></div>
+<div class="cta"><a href="#results">Real results</a><a class="out" href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf">Report</a><a class="out" href="https://github.com/thejerrycheng/blurtwist" target="_blank" rel="noopener">Code</a><a class="out" href="#sim">Try it</a></div>
 </div>
 <div class="hstage">
 <div class="hwipe"><div class="bt-wipe" role="img" aria-label="A real blurred photo and the same photo deblurred with the motion read from it" style="aspect-ratio:660/540"><img src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_box_model.jpg" alt="" loading="lazy"><img class="top" src="assets/images/projects/blurtwist/rd_roll_1-4_r0_150219_blurred.jpg" alt="" loading="lazy"><span class="bar"></span><em class="l">blurred</em><em class="r">deblurred</em></div><p class="hcap"><b>Real photo, 1/4 s roll.</b> Drag: blurred ⟷ deblurred with the motion read from the blur. <b>+1.3 dB · SSIM 0.71 → 0.79</b></p></div>
@@ -388,7 +411,7 @@ html{scroll-behavior:smooth}
 <div><h3>Limits</h3><ul><li>5 to 35 px of blur.</li><li>Small apertures.</li><li>Still scenes.</li><li>Real deblurring gains are small (best +1.3 dB).</li></ul></div>
 <div><h3>Next</h3><ul><li>Calibrate the lens and shoot RAW.</li><li>A defocus-aware model.</li><li>Filled bokeh shapes.</li></ul></div>
 </div>
-<div class="links"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf" target="_blank" rel="noopener">Report</a><a href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf" target="_blank" rel="noopener">Poster</a><a class="ghost" href="projects.html">All projects</a></div>
+<div class="links"><a href="assets/pdf/projects/BlurTwist_CSC2529_report.pdf" target="_blank" rel="noopener">Report</a><a href="assets/pdf/projects/BlurTwist_CSC2529_poster.pdf" target="_blank" rel="noopener">Poster</a><a class="ghost" href="projects.html">All projects</a><a class="ghost" href="https://github.com/thejerrycheng/blurtwist" target="_blank" rel="noopener">Code</a></div>
 <div class="paper" style="margin-top:72px"><h3>BlurTwist: 6-DoF Camera Motion from One Blurred Photo</h3><p class="meta">Qilong (Jerry) Cheng · University of Toronto · CSC2529 Computational Imaging course project, 2026</p>
 <pre>@misc{cheng2026blurtwist,
   title  = {BlurTwist: 6-DoF Camera Motion from One Blurred Photo},
