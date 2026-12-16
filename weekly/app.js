@@ -181,6 +181,17 @@ function renderSlide(s, ctx) {
     const tk = h("div", "take", `<span class="pill">${esc(s.take.l || "TAKEAWAY")}</span><span>${md(s.take.x)}</span>`);
     tk.dataset.k = "take"; tk.dataset.a = ""; e.append(tk);
   } else e.classList.add("notake");
+  if (!ctx.thumb && s.zid) {
+    e.classList.add("zoomable");
+    const w = DATA.weeks.find(x => x.slides.includes(s)), have = new Set((w ? w.slides : []).filter(x => x.zoom && x.zoom.t === s.zid).map(x => x.zoom.row));
+    $$("tr[data-row]", e).forEach(t => t.classList.toggle("has", have.has(t.dataset.row)));
+  }
+  if (!ctx.thumb && s.zid) {                       // the table: rows open their slides; a tiny skip
+    const sk = h("button", "tinybtn skip", "Skip comparisons ›"); sk.onclick = ev => { ev.stopPropagation(); skipDetails(s.zid); }; e.append(sk);
+  }
+  if (!ctx.thumb && s.zoom) {                      // a detail: a tiny way back to its table
+    const bk = h("button", "tinybtn back", "‹ Table"); bk.onclick = ev => { ev.stopPropagation(); goTable(s.zoom.t); }; e.append(bk);
+  }
   if (s.refs && s.refs.length) {
     e.classList.add("hasrefs");
     const r = h("div", "refs");
@@ -198,6 +209,7 @@ function tableEl(t) {
   const body = h("tbody");
   t.rows.forEach(r => {
     const row = h("tr", r.ours ? "ours" : ""); row.dataset.a = "";
+    const rn = plain(typeof r.c[0] === "string" ? r.c[0] : ""); row.dataset.row = rn;
     r.c.forEach((c, k) => {
       let html;
       if (c === 1 || c === true) html = '<span class="y">✓</span>';
@@ -271,16 +283,29 @@ async function startM3(e) {
   R.setPixelRatio(Math.min(2, devicePixelRatio)); R.outputColorSpace = T.SRGBColorSpace; R.setScissorTest(true);
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
   const cells = $$(".cell", e), items = [];
+  // a soft studio: warm room, big white softboxes above and to the sides -> reflections on every surface
+  const env = (() => {
+    const pm = new T.PMREMGenerator(R), es = new T.Scene();
+    es.background = new T.Color(0xEFE7DA);
+    const box = (w, h, x, y, z, ry, rx, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(k, k, k), side: T.DoubleSide }));
+      m.position.set(x, y, z); m.rotation.set(rx, ry, 0); es.add(m); };
+    box(6, 6, 0, 5, 0, 0, Math.PI / 2, 3.2);              // top
+    box(4, 5, -5, 1.5, 1, Math.PI / 2, 0, 1.8);          // key side
+    box(4, 5, 5, 1.5, -1, -Math.PI / 2, 0, 1.1);         // fill side
+    box(6, 3, 0, 1.5, 6, Math.PI, 0, 1.4);               // front
+    const floor = new T.Mesh(new T.PlaneGeometry(30, 30), new T.MeshBasicMaterial({ color: 0xD8CFC0 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.01; es.add(floor);
+    const tex = pm.fromScene(es, 0.03).texture; pm.dispose(); return tex;
+  })();
   const light = s => {
-    s.add(new T.HemisphereLight(0xfffaf0, 0xd9cfbf, 1.25));
-    const d1 = new T.DirectionalLight(0xffffff, 2.1); d1.position.set(2.5, 4, 3); s.add(d1);
-    const d2 = new T.DirectionalLight(0xfff1dd, 0.8); d2.position.set(-3, 2, -2); s.add(d2);
+    s.add(new T.HemisphereLight(0xfffaf0, 0xd9cfbf, 0.55));
+    const d1 = new T.DirectionalLight(0xfff6ea, 1.6); d1.position.set(2.5, 4, 3); s.add(d1);
+    const d2 = new T.DirectionalLight(0xffe9d2, 0.45); d2.position.set(-3, 2, -2); s.add(d2);
   };
   const shadowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
     const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(60,40,10,.32)"); gr.addColorStop(1, "rgba(60,40,10,0)");
     g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
   for (const cell of cells) {
-    const scene = new T.Scene(); light(scene);
+    const scene = new T.Scene(); light(scene); scene.environment = env;
     const cam = new T.PerspectiveCamera(28, 1, 0.01, 100);
     const pivot = new T.Group(); scene.add(pivot);
     items.push({ cell, scene, cam, pivot, ready: false });
@@ -294,7 +319,8 @@ async function startM3(e) {
         geo.setIndex(new T.BufferAttribute(new Uint32Array(buf.slice(base + gr.f[0], base + gr.f[0] + gr.f[1])), 1));
         geo.computeVertexNormals();
         const col = new T.Color().setRGB(...gr.c, T.SRGBColorSpace);
-        g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.08, side: T.DoubleSide })));
+        g.add(new T.Mesh(geo, new T.MeshPhysicalMaterial({ color: col, roughness: gr.r ?? 0.5, metalness: gr.m ?? 0.05,
+          clearcoat: gr.cc ?? 0.1, clearcoatRoughness: 0.35, envMapIntensity: 0.9, side: T.DoubleSide })));
       }
       g.rotation.x = -Math.PI / 2;                                   // z-up -> y-up
       const mn = head.min, mx = head.max, cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2;
@@ -318,12 +344,12 @@ async function startM3(e) {
     for (const it of items) {
       if (!it.ready) continue;
       const c = it.cell.getBoundingClientRect();
-      const x = c.left - r0.left, y = r0.bottom - c.bottom, cw = c.width, ch = c.height - 26;
-      R.setViewport(x, y + 26, cw, ch); R.setScissor(x, y + 26, cw, ch);
+      const x = c.left - r0.left, y = r0.bottom - c.bottom, cw = c.width, ch = c.height - 40;
+      R.setViewport(x, y + 40, cw, ch); R.setScissor(x, y + 40, cw, ch);
       it.cam.aspect = cw / ch;
       // fit the bounding sphere into the narrower of the two fields of view
       const v = it.cam.fov * Math.PI / 180, hz = 2 * Math.atan(Math.tan(v / 2) * it.cam.aspect);
-      const r = 0.5 * Math.hypot(it.fit.w, it.fit.d, it.fit.hgt), d = r / Math.sin(Math.min(v, hz) / 2) * 0.92;
+      const r = 0.5 * Math.hypot(it.fit.w, it.fit.d, it.fit.hgt), d = r / Math.sin(Math.min(v, hz) / 2) * 1.08;
       const el = 0.26;
       it.cam.position.set(0, it.fit.hgt * 0.5 + Math.sin(el) * d, Math.cos(el) * d);
       it.cam.lookAt(0, it.fit.hgt * 0.5, 0); it.cam.updateProjectionMatrix();
@@ -333,7 +359,7 @@ async function startM3(e) {
     raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
-  e._stop = () => { alive = false; cancelAnimationFrame(raf); R.dispose(); R.forceContextLoss?.(); canvas.remove(); };
+  e._stop = () => { env.dispose(); alive = false; cancelAnimationFrame(raf); R.dispose(); R.forceContextLoss?.(); canvas.remove(); };
 }
 
 /* ---- load media into a rendered slide */
@@ -518,11 +544,58 @@ function timeline({ t, v, co, bar, tlb }) {
   };
 }
 
+/* ---------------------------------------------------------------- table <-> detail zoom */
+function weekIdx(pred) { const w = FLAT[POS].w, b = weekStart(w); const k = DATA.weeks[w].slides.findIndex(pred); return k < 0 ? -1 : b + k; }
+function goTable(zid) { const j = weekIdx(x => x.zid === zid); if (j >= 0) go(j); }
+function goRow(zid, row) { const j = weekIdx(x => x.zoom && x.zoom.t === zid && x.zoom.row === row); if (j >= 0) go(j); }
+function skipDetails(zid) {
+  const w = DATA.weeks[FLAT[POS].w]; let last = -1;
+  w.slides.forEach((x, k) => { if ((x.zoom && x.zoom.t === zid) || x.zid === zid) last = k; });
+  if (last >= 0) go(weekStart(FLAT[POS].w) + Math.min(last + 1, w.slides.length - 1));
+}
+function rectIn(el) { const cr = canvas.getBoundingClientRect(), r = el.getBoundingClientRect(), s = canvas._s;
+  return { x: (r.left - cr.left) / s, y: (r.top - cr.top) / s, w: r.width / s, h: r.height / s }; }
+const ZE = "cubic-bezier(.65,0,.25,1)";
+function zoomIn(from, r, to, dur = 760) {            // `from` dives into rect r; `to` grows out of it
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(W / r.w, H / r.h) * .9, s0 = 1 / k;
+  from.style.transformOrigin = to.style.transformOrigin = "0 0";
+  from.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
+  return to.animate([{ transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }, { offset: .35, opacity: .9 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
+}
+function zoomOut(from, r, to, dur = 760) {           // `from` shrinks back into rect r of `to`
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(W / r.w, H / r.h) * .9, s0 = 1 / k;
+  from.style.transformOrigin = to.style.transformOrigin = "0 0";
+  from.animate([{ transform: "none", opacity: 1 }, { offset: .65, opacity: .8 }, { transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
+  return to.animate([{ transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
+}
+function rowEl(root, name) { return $$("tr[data-row]", root).find(t => t.dataset.row === name); }
+function flash(row) { if (row) row.animate([{ background: "rgba(242,107,29,.18)" }, { background: "transparent" }], { duration: 900, easing: "ease-out" }); }
+/* returns true when it handled the transition */
+function zoomTransition(old, ps, el, s) {
+  if (!old || !ps) return false;
+  const tableOf = x => x.zid, detail = x => x.zoom;
+  // table -> detail
+  if (tableOf(ps) && detail(s) && s.zoom.t === ps.zid) { const r = rowEl(old, s.zoom.row); if (!r) return false; flash(r); zoomIn(old, rectIn(r), el); return true; }
+  // detail -> its table
+  if (detail(ps) && tableOf(s) && ps.zoom.t === s.zid) { const r = rowEl(el, ps.zoom.row); if (!r) return false; zoomOut(old, rectIn(r), el).then(() => flash(rowEl(el, ps.zoom.row))); return true; }
+  // detail -> detail of the same table: out to the table, then into the next row
+  if (detail(ps) && detail(s) && ps.zoom.t === s.zoom.t) {
+    const tj = weekIdx(x => x.zid === s.zoom.t); if (tj < 0) return false;
+    const ghost = renderSlide(sl(tj), { thumb: true }); ghost.style.pointerEvents = "none"; canvas.insertBefore(ghost, el);
+    const a = rowEl(ghost, ps.zoom.row), b = rowEl(ghost, s.zoom.row); if (!a || !b) { ghost.remove(); return false; }
+    el.style.opacity = 0;
+    zoomOut(old, rectIn(a), ghost, 620).then(() => { flash(b); return new Promise(r => setTimeout(r, 160)); })
+      .then(() => { el.style.opacity = ""; return zoomIn(ghost, rectIn(b), el, 620); }).then(() => ghost.remove());
+    return true;
+  }
+  return false;
+}
+
 function go(i, opt = {}) {
   i = Math.max(0, Math.min(FLAT.length - 1, i));
   if (curEl && i === POS && !opt.force) return;
   const dir = i >= POS ? 1 : -1;
-  const old = curEl, oldR = old ? rects(old) : new Map();
+  const old = curEl, oldR = old ? rects(old) : new Map(), oldS = old ? sl(POS) : null;
   POS = i;
   const s = sl(i), el = renderSlide(s, { thumb: false });
   canvas.insertBefore(el, chrome);
@@ -531,7 +604,11 @@ function go(i, opt = {}) {
   location.replace("#/" + wk(i).id + "/" + (FLAT[i].i + 1));
   $("#notes").innerHTML = s.notes ? md(s.notes).replace(/\n/g, "<br>") : "<span style='opacity:.5'>No notes.</span>";
   curEl = el;
-  if (old) {
+  if (old && zoomTransition(old, oldS, el, s)) {
+    leave(old);
+    clearTimeout(busy);
+    busy = setTimeout(() => { $$(".slide", canvas).forEach(x => { if (x !== curEl) x.remove(); }); }, 1700);
+  } else if (old) {
     leave(old);
     const newR = rects(el), ov = h("div", ""); ov.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:4";
     canvas.append(ov);
@@ -715,7 +792,10 @@ async function boot() {
   if (m) { const wi = DATA.weeks.findIndex(w => w.id === m[1]); if (wi >= 0) start = Math.min(weekEnd(wi), weekStart(wi) + (+m[2]) - 1); }
   go(start, { force: true });
   addEventListener("keydown", key);
-  canvas.addEventListener("click", e => { if (e.target.closest("a,button,.outline,.refs,.wkmenu")) return;
+  canvas.addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-row]"), cur = sl(POS);
+    if (tr && cur.zid) { const j = weekIdx(x => x.zoom && x.zoom.t === cur.zid && x.zoom.row === tr.dataset.row); if (j >= 0) { go(j); return; } }
+    if (e.target.closest("a,button,.outline,.refs,.wkmenu")) return;
     if ($("#strip").classList.contains("on")) { toggleStrip(false); return; } if (e.shiftKey) prev(); else next(); });
   let tx = null;
   addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, { passive: true });

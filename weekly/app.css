@@ -325,3 +325,19 @@ kbd{font:600 14px var(--font);background:#fff;border-radius:8px;padding:3px 9px;
 .refs{flex-wrap:nowrap;white-space:nowrap;max-height:18px;gap:16px;bottom:22px}
 .refs span{overflow:hidden;text-overflow:ellipsis;flex:none;max-width:420px}
 .slide.hasrefs .take{bottom:58px}
+
+/* table <-> detail */
+.tinybtn{position:absolute;z-index:6;border:0;cursor:pointer;font:600 13px var(--font);letter-spacing:.01em;color:var(--grey);
+  background:rgba(255,255,255,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:999px;padding:6px 12px;
+  box-shadow:0 0 0 .5px rgba(0,0,0,.08);transition:color .25s var(--ease),background .25s var(--ease),transform .3s var(--spring)}
+.tinybtn:hover{color:#fff;background:var(--accent);transform:translateY(-1px)}
+.tinybtn.back{left:72px;top:70px}
+.tinybtn.skip{right:72px;top:104px}
+.tb tr[data-row]{cursor:default}
+.slide .tb tr[data-row]:not(.ours){transition:background .25s var(--ease)}
+.zoomable .tb tr[data-row]:hover td{background:rgba(242,107,29,.08)}
+.zoomable .tb tr[data-row]:hover td:first-child{border-radius:10px 0 0 10px}
+.zoomable .tb tr[data-row]:hover td:last-child{border-radius:0 10px 10px 0}
+.zoomable .tb tr.has{cursor:pointer}
+.zoomable .tb tr.has td:first-child::after{content:" ›";color:var(--accent);opacity:0;transition:opacity .2s}
+.zoomable .tb tr.has:hover td:first-child::after{opacity:1}
