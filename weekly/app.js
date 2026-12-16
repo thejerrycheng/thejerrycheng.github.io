@@ -1,0 +1,736 @@
+/* Weekly updates — the slide player.
+   Everything it shows is published encrypted (d/*.enc): the passphrase turns into an AES-GCM key in the browser.
+   Keys:  → ↓ Space Enter PgDn: next   ← ↑ Shift+Space PgUp Backspace: back   Home / End: very first / very last
+          [ ]: previous / next week   1-9… then Enter: slide n of this week   M: slides   W: weeks   T: progress
+          N: notes   F: full screen   ?: keys   Esc: close   L: lock */
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/* tiny inline markup: **bold**, _grey_ */
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\s)_(.+?)_(?=\s|$|[.,;:])/g, '$1<span style="color:var(--grey)">$2</span>');
+const W = 1600, H = 900;
+
+/* ================================================================ crypto */
+const Crypto = (() => {
+  const subtle = crypto.subtle, STORE = "jc-weekly-key";
+  let KEY = null, META = null;
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const b64o = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+  async function open(buf, k = KEY) {
+    const a = new Uint8Array(buf);
+    if (a[0] !== 74 || a[1] !== 67 || a[2] !== 69 || a[3] !== 49) throw new Error("not a JCE1 file");
+    return subtle.decrypt({ name: "AES-GCM", iv: a.slice(4, 16) }, k, a.slice(16));
+  }
+  async function check(k) {
+    try { return new TextDecoder().decode(await open(b64(META.verify).buffer, k)) === "jc-weekly-ok"; } catch { return false; }
+  }
+  async function derive(pass) {
+    const base = await subtle.importKey("raw", new TextEncoder().encode(pass.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
+    return subtle.deriveKey({ name: "PBKDF2", salt: b64(META.salt), iterations: META.iter, hash: "SHA-256" }, base,
+      { name: "AES-GCM", length: 256 }, true, ["decrypt"]);
+  }
+  return {
+    async init() {
+      META = await (await fetch("d/meta.json", { cache: "no-store" })).json();
+      const saved = localStorage.getItem(STORE);
+      if (saved) { try { const k = await subtle.importKey("raw", b64(saved), "AES-GCM", true, ["decrypt"]); if (await check(k)) KEY = k; } catch { } }
+      const m = /[?&]key=([^&]*)/.exec(location.search);
+      if (m) {
+        history.replaceState(null, "", location.pathname + location.hash);
+        if (!KEY) await this.unlock(decodeURIComponent(m[1].replace(/\+/g, " ")));
+      }
+      return !!KEY;
+    },
+    async unlock(pass) {
+      const k = await derive(pass);
+      if (!(await check(k))) return false;
+      KEY = k; localStorage.setItem(STORE, b64o(await subtle.exportKey("raw", k))); return true;
+    },
+    lock() { KEY = null; localStorage.removeItem(STORE); },
+    async bytes(name) {
+      const r = await fetch("d/" + name + ".enc");
+      if (!r.ok) throw new Error(name + " " + r.status);
+      return open(await r.arrayBuffer());
+    }
+  };
+})();
+
+const Media = (() => {
+  const cache = new Map();
+  const TYPE = { mp4: "video/mp4", jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml" };
+  return {
+    url(name) {
+      if (!cache.has(name)) cache.set(name, Crypto.bytes(name).then(b =>
+        URL.createObjectURL(new Blob([b], { type: TYPE[name.split(".").pop()] || "application/octet-stream" }))));
+      return cache.get(name);
+    },
+    raw(name) { return Crypto.bytes(name); }
+  };
+})();
+
+/* ================================================================ data + position */
+let DATA, FLAT = [], POS = 0;
+const wk = i => DATA.weeks[FLAT[i].w], sl = i => wk(i).slides[FLAT[i].i];
+function weekStart(w) { return FLAT.findIndex(f => f.w === w); }
+function weekEnd(w) { let j = -1; FLAT.forEach((f, k) => { if (f.w === w) j = k; }); return j; }
+
+/* ================================================================ rendering */
+function mediaEl(it, ctx) {
+  const src = it.v || it.i, kind = it.v ? "video" : "img";
+  const m = h("div", "media" + (it.fit === "cover" ? " cover" : ""));
+  m.dataset.k = "m:" + src + (it.kx || "");
+  m.dataset.a = "";
+  const box = h("div", "box" + (it.clear ? " clear" : ""));
+  if (it.tag) box.append(h("span", "pill tag " + (it.tc || ""), esc(it.tag)));
+  const el = document.createElement(ctx.thumb && kind === "video" ? "img" : kind);
+  if (kind === "video") { el.muted = true; el.loop = it.loop !== false; el.playsInline = true; el.preload = "auto"; }
+  const name = ctx.thumb && kind === "video" ? (it.p || null) : src;
+  if (name) el.dataset.src = name;
+  if (kind === "video" && it.p && !ctx.thumb) el.dataset.poster = it.p;
+  if (it.rate) el.dataset.rate = it.rate;
+  box.append(el);
+  m.append(box);
+  if (it.cap) m.append(h("div", "cap", md(it.cap)));
+  if (it.flex) m.style.flex = it.flex;
+  if (it.ar) { box.style.flex = "none"; box.style.aspectRatio = it.ar; }
+  return m;
+}
+
+function item(it, ctx) {
+  if (it.v || it.i) return mediaEl(it, ctx);
+  if (it.g) {
+    const g = h("div", "grid");
+    const n = it.g.length, c = it.c || (n <= 3 ? n : n === 4 ? 2 : 3);
+    g.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`;
+    g.style.gridTemplateRows = `repeat(${Math.ceil(n / c)},minmax(0,1fr))`;
+    it.g.forEach(x => g.append(item(x, ctx)));
+    if (it.flex) g.style.flex = it.flex;
+    return g;
+  }
+  if (it.pts) {
+    const u = h("ul", "pts" + (it.small ? " small" : ""));
+    it.pts.forEach(p => {
+      const m = /^\*\*([+−-])\*\*\s*/.exec(p), cls = m ? (m[1] === "+" ? "pro" : "con") : "";
+      const li = h("li", cls, md(m ? p.slice(m[0].length) : p)); li.dataset.a = ""; u.append(li); });
+    return u;
+  }
+  if (it.txt) { const e = h("div", "txt", md(it.txt)); e.dataset.a = ""; return e; }
+  if (it.m3) return m3El(it, ctx);
+  if (it.big) { const e = h("div", "big", md(it.big)); e.dataset.a = ""; return e; }
+  if (it.chips) { const e = h("div", "chips"); it.chips.forEach(c => e.append(h("span", "pill", md(c)))); e.dataset.a = ""; return e; }
+  if (it.stats) {
+    const e = h("div", "stats" + (it.h ? " h" : ""));
+    it.stats.forEach(s => { const d = h("div", "stat" + (it.sm ? " sm" : ""), `<div class="v">${md(s.v)}</div><div class="l">${md(s.l)}</div>`); d.dataset.a = ""; d.dataset.k = "st:" + s.l; e.append(d); });
+    return e;
+  }
+  if (it.m3) return m3El(it, ctx);
+  if (it.tl) return tlEl(it.tl, ctx);
+  if (it.table) return tableEl(it.table);
+  if (it.reflist) {
+    const e = h("div", "reflist");
+    it.reflist.forEach((r, k) => e.append(h("div", "", `<b>[${r.n || k + 1}]</b>${r.u ? `<a href="${esc(r.u)}" target="_blank" rel="noopener">${md(r.t)}</a>` : md(r.t)}`)));
+    return e;
+  }
+  if (it.dia) return diaEl(it.dia, ctx);
+  if (it.space) { const e = h("div"); e.style.flex = it.space; return e; }
+  return h("div");
+}
+
+function cardEl(c, ctx) {
+  const e = h("div", "card" + (c.dark ? " dark" : "") + (c.bare ? " bare" : ""));
+  e.dataset.k = "c:" + (c.k || (c.l || "") + "|" + (c.h || ""));
+  e.dataset.a = "";
+  if (c.w) e.style.flex = c.w; else e.style.flex = 1;
+  if (c.l || c.h) {
+    const hd = h("div", "hd");
+    if (c.l) hd.append(h("span", "pill " + (c.pc || ""), md(c.l)));
+    if (c.h) hd.append(h("div", "head", md(c.h)));
+    if (c.hz) hd.append(h("span", "hz", esc(c.hz)));
+    e.append(hd);
+  }
+  const f = h("div", "fill");
+  (c.it || []).forEach(x => f.append(item(x, ctx)));
+  e.append(f);
+  return e;
+}
+
+function renderSlide(s, ctx) {
+  const e = h("div", "slide " + (s.k || "std"));
+  if (s.k === "cover") {
+    const t = h("div", "bigt", md(s.t)); t.dataset.k = "big"; e.append(t);
+    if (s.sub) { const b = h("div", "bigs", md(s.sub)); b.dataset.k = "bigs"; b.dataset.a = ""; e.append(b); }
+    if (s.cards) { const r = h("div", "row3"); s.cards.forEach(c => r.append(cardEl(c, ctx))); e.append(r); }
+    return e;
+  }
+  if (s.k === "section") {
+    const t = h("div", "bigt", md(s.t)); t.dataset.k = "big"; e.append(t);
+    if (s.sub) { const b = h("div", "bigs", md(s.sub)); b.dataset.k = "bigs"; b.dataset.a = ""; e.append(b); }
+    return e;
+  }
+  const t = h("div", "title", md(s.t)); t.dataset.k = "t"; e.append(t);
+  if (s.sub) { const b = h("div", "sub", md(s.sub)); b.dataset.k = "sub"; b.dataset.a = ""; e.append(b); } else e.classList.add("nosub");
+  const body = h("div", "body");
+  const rows = s.rows || (s.cards ? [s.cards] : []);
+  if (rows.length > 1) {
+    body.classList.add("rows");
+    rows.forEach((r, k) => { const rr = h("div", "row"); if (s.rh) rr.style.flex = s.rh[k]; r.forEach(c => rr.append(cardEl(c, ctx))); body.append(rr); });
+  } else (rows[0] || []).forEach(c => body.append(cardEl(c, ctx)));
+  e.append(body);
+  if (s.take) {
+    const tk = h("div", "take", `<span class="pill">${esc(s.take.l || "TAKEAWAY")}</span><span>${md(s.take.x)}</span>`);
+    tk.dataset.k = "take"; tk.dataset.a = ""; e.append(tk);
+  } else e.classList.add("notake");
+  if (s.refs && s.refs.length) {
+    e.classList.add("hasrefs");
+    const r = h("div", "refs");
+    s.refs.forEach((x, k) => r.append(h("span", "", `[${x.n || k + 1}] ${x.u ? `<a href="${esc(x.u)}" target="_blank" rel="noopener" title="${esc(x.t)}">${esc(x.s || x.t)}</a>` : esc(x.s || x.t)}`)));
+    e.append(r);
+  }
+  return e;
+}
+
+/* ---- table */
+function tableEl(t) {
+  const wrap = h("div", ""); wrap.style.cssText = "flex:1;min-height:0;overflow:hidden";
+  const tb = h("table", "tb" + (t.num ? " num" : ""));
+  const tr = h("tr"); t.cols.forEach(c => tr.append(h("th", "", md(c)))); const th = h("thead"); th.append(tr); tb.append(th);
+  const body = h("tbody");
+  t.rows.forEach(r => {
+    const row = h("tr", r.ours ? "ours" : ""); row.dataset.a = "";
+    r.c.forEach((c, k) => {
+      let html;
+      if (c === 1 || c === true) html = '<span class="y">✓</span>';
+      else if (c === 0 || c === false) html = '<span class="n">—</span>';
+      else html = md(c);
+      if (k === 0 && r.cat) html = `<span class="cat" style="background:${r.cat}"></span>` + html + (r.ref ? `<span class="ref">[${r.ref}]</span>` : "");
+      row.append(h("td", "", html));
+    });
+    body.append(row);
+  });
+  tb.append(body); wrap.append(tb);
+  if (t.legend) { const l = h("div", "chips"); l.style.marginTop = "14px"; t.legend.forEach(x => l.append(h("span", "pill", `<span class="cat" style="background:${x.c};width:12px;height:12px;border-radius:3px;margin-right:8px;display:inline-block"></span>${md(x.t)}`))); wrap.append(l); }
+  return wrap;
+}
+
+/* ---- overview diagram: three systems, live media, moving flow */
+function diaEl(d, ctx) {
+  const e = h("div", "dia");
+  d.cols.forEach(c => e.append(cardEl(c, ctx)));
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.classList.add("flow");
+  e.append(svg);
+  e._layout = () => {
+    const cs = $$(":scope > .card", e), r0 = e.getBoundingClientRect(), sc = r0.width / e.offsetWidth || 1;
+    const R = cs.map(c => { const r = c.getBoundingClientRect(); return { x: (r.left - r0.left) / sc, y: (r.top - r0.top) / sc, w: r.width / sc, h: r.height / sc }; });
+    let p = "";
+    for (let k = 0; k + 1 < R.length; k++) {
+      const a = R[k], b = R[k + 1], y = a.y + 46;
+      p += `<path d="M${a.x + a.w + 6},${y} L${b.x - 6},${y}"/>`;
+      p += `<path class="back" d="M${b.x - 6},${a.y + a.h - 40} L${a.x + a.w + 6},${a.y + a.h - 40}"/>`;
+    }
+    svg.innerHTML = p;
+  };
+  return e;
+}
+
+/* ---- timeline video: plays, stops at each mark, says which system acts */
+function tlEl(t, ctx) {
+  const e = h("div", "media"); e.style.flex = 1; e.dataset.k = "m:" + t.v; e.dataset.a = "";
+  const bar = h("div", "sysbar");
+  (t.sys || [["s2", "System 2 · agent"], ["s1", "System 1 · planner"], ["s0", "System 0 · policy"]]).forEach(([k, l]) => { const p = h("span", "pill " + k, esc(l)); p.dataset.s = k; bar.append(p); });
+  const box = h("div", "box");
+  const v = document.createElement(ctx.thumb ? "img" : "video");
+  if (!ctx.thumb) { v.muted = true; v.playsInline = true; v.preload = "auto"; v.dataset.src = t.v; v.dataset.tl = "1"; if (t.rate) v.dataset.rate = t.rate; }
+  else if (t.p) v.dataset.src = t.p;
+  const co = h("div", "callout"), tlb = h("div", "tlbar", "<u></u>");
+  box.append(v, co, tlb);
+  e.append(bar, box);
+  e._tl = { t, v, co, bar, tlb };
+  return e;
+}
+
+/* ---- 3D turntables: one WebGL canvas over a grid of cells */
+function m3El(it, ctx) {
+  const e = h("div", "m3"); e.dataset.k = "m3:" + it.m3.map(x => x.k).join(","); e.dataset.a = "";
+  const cells = h("div", "m3cells" + (it.big ? " big" : ""));
+  const n = it.m3.length, c = it.c || Math.min(n, 6);
+  cells.style.gridTemplateColumns = `repeat(${c},minmax(0,1fr))`;
+  cells.style.gridTemplateRows = `repeat(${Math.ceil(n / c)},minmax(0,1fr))`;
+  it.m3.forEach(x => { const d = h("div", "cell", x.l ? `<div class="cap">${md(x.l)}</div>` : ""); d.dataset.key = x.k; cells.append(d); });
+  e.append(cells);
+  if (!ctx.thumb) e._m3 = it;
+  return e;
+}
+
+let THREE = null;
+async function startM3(e) {
+  if (!THREE) THREE = await import("./three.module.js");
+  const T = THREE, canvas = document.createElement("canvas");
+  e.append(canvas);
+  const R = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  R.setPixelRatio(Math.min(2, devicePixelRatio)); R.outputColorSpace = T.SRGBColorSpace; R.setScissorTest(true);
+  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+  const cells = $$(".cell", e), items = [];
+  const light = s => {
+    s.add(new T.HemisphereLight(0xfffaf0, 0xd9cfbf, 1.25));
+    const d1 = new T.DirectionalLight(0xffffff, 2.1); d1.position.set(2.5, 4, 3); s.add(d1);
+    const d2 = new T.DirectionalLight(0xfff1dd, 0.8); d2.position.set(-3, 2, -2); s.add(d2);
+  };
+  const shadowTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(60,40,10,.32)"); gr.addColorStop(1, "rgba(60,40,10,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c); })();
+  for (const cell of cells) {
+    const scene = new T.Scene(); light(scene);
+    const cam = new T.PerspectiveCamera(28, 1, 0.01, 100);
+    const pivot = new T.Group(); scene.add(pivot);
+    items.push({ cell, scene, cam, pivot, ready: false });
+    Media.raw(cell.dataset.key + ".m3").then(buf => {
+      const dv = new DataView(buf), hl = dv.getUint32(0, true);
+      const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), base = 4 + hl;
+      const g = new T.Group();
+      for (const gr of head.groups) {
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(new Float32Array(buf.slice(base + gr.v[0], base + gr.v[0] + gr.v[1])), 3));
+        geo.setIndex(new T.BufferAttribute(new Uint32Array(buf.slice(base + gr.f[0], base + gr.f[0] + gr.f[1])), 1));
+        geo.computeVertexNormals();
+        const col = new T.Color().setRGB(...gr.c, T.SRGBColorSpace);
+        g.add(new T.Mesh(geo, new T.MeshStandardMaterial({ color: col, roughness: 0.55, metalness: 0.08, side: T.DoubleSide })));
+      }
+      g.rotation.x = -Math.PI / 2;                                   // z-up -> y-up
+      const mn = head.min, mx = head.max, cx = (mn[0] + mx[0]) / 2, cy = (mn[1] + mx[1]) / 2;
+      g.position.set(-cx, -mn[2], cy);
+      pivot.add(g);
+      const sz = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]), hgt = mx[2] - mn[2];
+      const sh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+      sh.rotation.x = -Math.PI / 2; sh.scale.setScalar(Math.max(mx[0] - mn[0], mx[1] - mn[1]) * 1.6); sh.position.y = 0.001; scene.add(sh);
+      const it = items.find(i => i.cell === cell);
+      it.fit = { sz, hgt, w: mx[0] - mn[0], d: mx[1] - mn[1] }; it.ready = true; it.t0 = performance.now() - Math.random() * 4000;
+    }).catch(err => { cell.insertAdjacentHTML("beforeend", `<div class="spin">${esc(err.message)}</div>`); });
+  }
+  let raf = 0, alive = true;
+  const speed = 2 * Math.PI / 14;                                       // one turn in 14 s
+  function frame(now) {
+    if (!alive) return;
+    const r0 = e.getBoundingClientRect();
+    const w = Math.max(1, Math.round(r0.width)), hh = Math.max(1, Math.round(r0.height));
+    if (canvas.width !== Math.round(w * R.getPixelRatio()) || canvas.height !== Math.round(hh * R.getPixelRatio())) R.setSize(w, hh, false);
+    R.setClearColor(0, 0); R.setScissor(0, 0, w, hh); R.setViewport(0, 0, w, hh); R.clear();
+    for (const it of items) {
+      if (!it.ready) continue;
+      const c = it.cell.getBoundingClientRect();
+      const x = c.left - r0.left, y = r0.bottom - c.bottom, cw = c.width, ch = c.height - 26;
+      R.setViewport(x, y + 26, cw, ch); R.setScissor(x, y + 26, cw, ch);
+      it.cam.aspect = cw / ch;
+      // fit the bounding sphere into the narrower of the two fields of view
+      const v = it.cam.fov * Math.PI / 180, hz = 2 * Math.atan(Math.tan(v / 2) * it.cam.aspect);
+      const r = 0.5 * Math.hypot(it.fit.w, it.fit.d, it.fit.hgt), d = r / Math.sin(Math.min(v, hz) / 2) * 0.92;
+      const el = 0.26;
+      it.cam.position.set(0, it.fit.hgt * 0.5 + Math.sin(el) * d, Math.cos(el) * d);
+      it.cam.lookAt(0, it.fit.hgt * 0.5, 0); it.cam.updateProjectionMatrix();
+      it.pivot.rotation.y = (now - it.t0) / 1000 * speed;
+      R.render(it.scene, it.cam);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+  e._stop = () => { alive = false; cancelAnimationFrame(raf); R.dispose(); R.forceContextLoss?.(); canvas.remove(); };
+}
+
+/* ---- load media into a rendered slide */
+function hydrate(root, active) {
+  $$("[data-src]", root).forEach(el => {
+    if (el._hyd) return; el._hyd = 1;
+    const name = el.dataset.src;
+    if (el.tagName === "VIDEO" && el.dataset.poster) Media.url(el.dataset.poster).then(u => { if (!el.src) el.poster = u; }).catch(() => { });
+    Media.url(name).then(u => {
+      el.src = u;
+      if (el.tagName === "VIDEO") {
+        if (el.dataset.rate) el.playbackRate = +el.dataset.rate;
+        if (el.closest(".slide")?._active && !el.dataset.tl) el.play().catch(() => { });
+      }
+    }).catch(err => { el.closest(".box")?.insertAdjacentHTML("beforeend", `<div class="spin">${esc(err.message)}</div>`); });
+  });
+}
+
+/* ================================================================ chrome: outline + page number */
+const chrome = h("div", "chrome");
+function updateChrome(i) {
+  const w = wk(i), s = sl(i), k = FLAT[i].i;
+  let o = $(".outline", chrome);
+  if (!o || o.dataset.w !== w.id) {
+    chrome.innerHTML = "";
+    o = h("div", "outline"); o.dataset.w = w.id;
+    const wkb = h("span", "wk", `${esc(w.label)}<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+    wkb.onclick = ev => { ev.stopPropagation(); toggleWkMenu(wkb); };
+    o.append(wkb);
+    const pb = h("span", "pillbg"); o.append(pb);
+    w.sections.forEach(name => { const b = h("span", "sec", esc(name)); b.dataset.s = name; b.onclick = ev => { ev.stopPropagation(); const wi = FLAT[POS].w, ww = DATA.weeks[wi];
+      if (sl(POS).s === name) { toggleSecMenu(b, wi, name); return; }
+      closeWkMenu(); const j = ww.slides.findIndex(x => x.s === name); if (j >= 0) go(weekStart(wi) + j); }; o.append(b); });
+    o.append(h("span", "grow"), h("span", "dots"));
+    const pn = h("button", "pageno"); pn.onclick = ev => { ev.stopPropagation(); toggleStrip(); };
+    chrome.append(o, pn, h("div", "footl"), h("div", "progress"));
+  }
+  const si = w.sections.indexOf(s.s);
+  $$(".sec", o).forEach((b, j) => { b.classList.toggle("on", j === si); b.classList.toggle("done", j < si); });
+  const on = $(".sec.on", o), pb = $(".pillbg", o);
+  if (on) { pb.style.opacity = 1; pb.style.left = on.offsetLeft + "px"; pb.style.width = on.offsetWidth + "px"; } else pb.style.opacity = 0;
+  const same = w.slides.map((x, j) => [x, j]).filter(([x]) => x.s === s.s);
+  const dots = $(".dots", o), sig = w.id + "|" + s.s + "|" + same.length;
+  if (dots.dataset.sig !== sig) {                       // a new section: new dots, faded in
+    dots.dataset.sig = sig; dots.innerHTML = "";
+    if (same.length > 1) same.forEach(([, j]) => { const d = h("i"); d.dataset.j = j; d.onclick = ev => { ev.stopPropagation(); go(weekStart(FLAT[POS].w) + j); }; dots.append(d); });
+    dots.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,.8,.2,1)" });
+  }
+  $$("i", dots).forEach(d => { const j = +d.dataset.j; d.classList.toggle("on", j === k); d.classList.toggle("seen", j < k); });
+  $(".pageno", chrome).innerHTML = `<b>${k + 1}</b> / ${w.slides.length}`;
+  $(".footl", chrome).textContent = w.title || "";
+  $(".progress", chrome).style.width = ((k + 1) / w.slides.length * 100) + "%";
+}
+
+/* the date menu: every week, plus the very start */
+function toggleWkMenu(anchor) {
+  let m = $(".wkmenu", chrome);
+  if (m) { closeWkMenu(); return; }
+  m = h("div", "wkmenu");
+  const cur = FLAT[POS].w, row = (lab, sub, fn, cls = "") => { const r = h("button", "wkrow " + cls, `<span>${lab}</span>${sub ? `<small>${sub}</small>` : ""}`); r.onclick = ev => { ev.stopPropagation(); closeWkMenu(); fn(); }; m.append(r); };
+  row("Start of this week", "", () => go(weekStart(cur)));
+  row("Very first slide", esc(DATA.weeks[0].label), () => go(0));
+  m.append(h("div", "wksep"));
+  [...DATA.weeks].map((x, k) => [x, k]).reverse().forEach(([x, k]) =>
+    row(esc(x.label), `${x.slides.length} slides · ${esc(x.sections.filter(t => !["Overview", "Next", "References"].includes(t)).slice(0, 3).join(" · "))}`, () => go(weekStart(k)), k === cur ? "cur" : ""));
+  chrome.append(m);
+  m.animate([{ opacity: 0, transform: "translateY(-6px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,1.25,.42,1)" });
+  setTimeout(() => addEventListener("click", closeWkMenu, { once: true }), 0);
+}
+/* the filmstrip: every week, topic and slide in one horizontal scroll */
+function toggleStrip(force) {
+  const st = $("#strip"), on = force ?? !st.classList.contains("on");
+  if (!on) { st.classList.remove("on"); return; }
+  if (!st._built) {
+    st._built = 1; st.innerHTML = "";
+    const sc = h("div", "sc"); st.append(sc);
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting || e.target._done) return; e.target._done = 1;
+      e.target.append(thumbFrame(+e.target.dataset.j));
+    }), { root: sc, rootMargin: "0px 600px" });
+    DATA.weeks.forEach((w, wi) => {
+      const g = h("div", "wkg"); g.append(h("div", "wkl", esc(w.short || w.label)));
+      const row = h("div", "wkr");
+      let topic = null, tg = null;
+      w.slides.forEach((x, k) => {
+        if (x.s !== topic) { topic = x.s; tg = h("div", "tpg", `<div class="tpl">${esc(topic)}</div><div class="tps"></div>`); row.append(tg); }
+        const j = weekStart(wi) + k, t = h("div", "sth"); t.dataset.j = j; t.title = plain(x.t);
+        t.append(h("span", "n", String(k + 1)));
+        t.onclick = ev => { ev.stopPropagation(); go(j); };
+        $(".tps", tg).append(t); io.observe(t);
+      });
+      g.append(row); sc.append(g);
+    });
+    sc.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  }
+  st.classList.add("on"); markStrip(true);
+}
+function markStrip(center) {
+  const st = $("#strip"); if (!st || !st._built) return;
+  $$(".sth", st).forEach(t => t.classList.toggle("cur", +t.dataset.j === POS));
+  const c = $(".sth.cur", st);
+  if (c && st.classList.contains("on")) c.scrollIntoView({ inline: "center", block: "nearest", behavior: center ? "instant" : "smooth" });
+}
+function thumbFrame(j) {
+  const c = h("div", "canvas"); c.style.width = W + "px"; c.style.height = H + "px"; c.style.transform = `scale(${176 / W})`;
+  c.append(renderSlide(sl(j), { thumb: true })); hydrate(c); return c;
+}
+
+/* the current topic's chevron: its slides */
+function toggleSecMenu(anchor, wi, name) {
+  if ($(".wkmenu", chrome)) { closeWkMenu(); return; }
+  const m = h("div", "wkmenu secmenu"), w = DATA.weeks[wi];
+  m.style.left = Math.max(40, anchor.offsetLeft + 72 - 20) + "px";
+  w.slides.forEach((x, j) => {
+    if (x.s !== name) return;
+    const r = h("button", "wkrow" + (weekStart(wi) + j === POS ? " cur" : ""), `<span>${esc(plain(x.t))}</span><small>Slide ${j + 1}</small>`);
+    r.onclick = ev => { ev.stopPropagation(); closeWkMenu(); go(weekStart(wi) + j); };
+    m.append(r);
+  });
+  chrome.append(m);
+  m.animate([{ opacity: 0, transform: "translateY(-6px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,1.25,.42,1)" });
+  setTimeout(() => addEventListener("click", closeWkMenu, { once: true }), 0);
+}
+function closeWkMenu() { const m = $(".wkmenu", chrome); if (!m) return; m.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px) scale(.98)" }], { duration: 180, easing: "ease-in" }).onfinish = () => m.remove(); }
+
+/* ================================================================ navigation with morph */
+let canvas, curEl = null, busy = null;
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.transform = `translate(${(innerWidth - W * s) / 2}px,${(innerHeight - H * s) / 2}px) scale(${s})`;
+  canvas._s = s;
+}
+function rects(root) {
+  const cr = canvas.getBoundingClientRect(), s = canvas._s, out = new Map();
+  $$("[data-k]", root).forEach(el => {
+    if (out.has(el.dataset.k)) return;
+    const r = el.getBoundingClientRect();
+    out.set(el.dataset.k, { el, x: (r.left - cr.left) / s, y: (r.top - cr.top) / s, w: r.width / s, h: r.height / s });
+  });
+  return out;
+}
+const TEXTK = k => k === "t" || k === "sub" || k === "take" || k === "big" || k === "bigs" || k.startsWith("st:");
+
+function leave(el) {
+  el._active = false;
+  $$("video", el).forEach(v => v.pause());
+  $$(".m3", el).forEach(m => m._stop && m._stop());
+}
+function enter(el) {
+  el._active = true;
+  hydrate(el, true);
+  $$("video", el).forEach(v => { if (v.src && !v.dataset.tl) { v.currentTime = 0; v.play().catch(() => { }); } });
+  $$(".m3", el).forEach(m => m._m3 && startM3(m));
+  $$(".dia", el).forEach(d => { d._layout(); setTimeout(d._layout, 700); });
+  el._ctl = null;
+  const t = $$(".media", el).find(m => m._tl);
+  if (t) el._ctl = timeline(t._tl);
+}
+
+function timeline({ t, v, co, bar, tlb }) {
+  let k = 0, waiting = false, dur = 0;
+  const marks = t.marks;
+  const show = m => {
+    co.innerHTML = `<span class="pill ${m.s}">${esc({ s2: "System 2", s1: "System 1", s0: "System 0" }[m.s] || m.s)}</span><span>${md(m.x)}</span>`;
+    co.classList.add("on"); $$(".pill", bar).forEach(p => p.classList.toggle("on", p.dataset.s === m.s));
+  };
+  const drawMarks = () => { if (!v.duration) return; dur = v.duration; $$("i", tlb).forEach(x => x.remove()); marks.forEach(m => { const i = h("i"); i.style.left = (m.t / dur * 100) + "%"; tlb.append(i); }); };
+  v.addEventListener("loadedmetadata", drawMarks); drawMarks();
+  v.addEventListener("timeupdate", () => {
+    if (dur) $("u", tlb).style.width = (v.currentTime / dur * 100) + "%";
+    if (k < marks.length && v.currentTime >= marks[k].t) { v.pause(); v.currentTime = marks[k].t; show(marks[k]); waiting = true; k++; }
+  });
+  v.addEventListener("ended", () => { co.classList.remove("on"); $$(".pill", bar).forEach(p => p.classList.add("on")); });
+  const start = () => { v.currentTime = 0; v.play().catch(() => { }); };
+  if (v.src) start(); else v.addEventListener("loadeddata", start, { once: true });
+  return {
+    next() {                                    // consume a "next" while the video still has stops ahead
+      if (waiting) { waiting = false; co.classList.remove("on"); v.play().catch(() => { }); return true; }
+      if (!v.ended && !v.paused && k < marks.length) { v.currentTime = Math.max(v.currentTime, marks[k].t - 0.05); return true; }
+      return false;
+    }
+  };
+}
+
+function go(i, opt = {}) {
+  i = Math.max(0, Math.min(FLAT.length - 1, i));
+  if (curEl && i === POS && !opt.force) return;
+  const dir = i >= POS ? 1 : -1;
+  const old = curEl, oldR = old ? rects(old) : new Map();
+  POS = i;
+  const s = sl(i), el = renderSlide(s, { thumb: false });
+  canvas.insertBefore(el, chrome);
+  updateChrome(i);
+  canvas.classList.toggle("hasrefs", !!(s.refs && s.refs.length));
+  location.replace("#/" + wk(i).id + "/" + (FLAT[i].i + 1));
+  $("#notes").innerHTML = s.notes ? md(s.notes).replace(/\n/g, "<br>") : "<span style='opacity:.5'>No notes.</span>";
+  curEl = el;
+  if (old) {
+    leave(old);
+    const newR = rects(el), ov = h("div", ""); ov.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:4";
+    canvas.append(ov);
+    const matched = new Set(), dur = 640, ease = "cubic-bezier(.22,.8,.2,1)";
+    for (const [k, n] of newR) {
+      const o = oldR.get(k); if (!o) continue;
+      matched.add(n.el);
+      o.el.style.visibility = "hidden";
+      const dx = o.x - n.x, dy = o.y - n.y;
+      if (TEXTK(k) && o.el.innerHTML !== n.el.innerHTML) {
+        const c = o.el.cloneNode(true); c.style.cssText += `;position:absolute;left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;margin:0;visibility:visible;right:auto;bottom:auto`;
+        ov.append(c);
+        c.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${-dx}px,${-dy}px)`, opacity: 0 }], { duration: dur * .7, easing: ease, fill: "forwards" });
+        n.el.animate([{ transform: `translate(${dx}px,${dy}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ease });
+      } else {
+        const sx = o.w / (n.w || 1), sy = o.h / (n.h || 1);
+        n.el.style.transformOrigin = "0 0";
+        n.el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transform: "none" }], { duration: dur, easing: ease });
+      }
+    }
+    // everything new that did not morph rises in, in reading order
+    let q = 0;
+    $$("[data-a]", el).forEach(x => {
+      if (matched.has(x) || [...matched].some(m => m.contains(x))) return;
+      if (x.parentElement.closest("[data-a]") && !matched.has(x.parentElement.closest("[data-a]"))) {
+        if (!x.matches("li,.stat,tr")) return;            // children ride with their card, except list items / stats / rows
+      }
+      x.animate([{ opacity: 0, transform: `translateY(${18 * dir}px)` }, { opacity: 1, transform: "none" }],
+        { duration: 520, delay: 90 + Math.min(q++, 14) * 55, easing: ease, fill: "backwards" });
+    });
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" });
+    clearTimeout(busy);
+    busy = setTimeout(() => { $$(".slide", canvas).forEach(x => { if (x !== curEl) x.remove(); }); ov.remove(); }, dur + 60);
+  } else {
+    $$("[data-a]", el).forEach((x, q) => x.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 80 + Math.min(q, 14) * 55, easing: "cubic-bezier(.22,.8,.2,1)", fill: "backwards" }));
+  }
+  enter(el);
+  // fetch the next slides' media ahead of time
+  [1, 2].forEach(d => { const j = i + d; if (j < FLAT.length) prefetch(sl(j)); });
+  if ($("#menu").classList.contains("on")) markMenu();
+  markStrip(false);
+}
+function prefetch(s) {
+  const walk = x => { if (!x || typeof x !== "object") return; if (Array.isArray(x)) return x.forEach(walk);
+    for (const k of ["v", "i"]) if (typeof x[k] === "string" && /\.(mp4|jpg|png|webp|gif)$/.test(x[k])) Media.url(x[k]).catch(() => { });
+    if (x.tl) Media.url(x.tl.v).catch(() => { });
+    Object.values(x).forEach(v => typeof v === "object" && walk(v)); };
+  walk(s.cards || s.rows);
+}
+const next = () => { if (curEl?._ctl && curEl._ctl.next()) return; go(POS + 1); };
+const prev = () => go(POS - 1);
+
+/* ================================================================ overlays */
+function thumb(i) {
+  const s = sl(i), fr = h("div", "frame"), c = h("div", "canvas"); c.style.width = W + "px"; c.style.height = H + "px";
+  c.append(renderSlide(s, { thumb: true }));
+  fr.append(c);
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { hydrate(c); io.disconnect(); } }));
+  io.observe(fr);
+  requestAnimationFrame(() => { c.style.transform = `scale(${fr.clientWidth / W})`; });
+  return fr;
+}
+let menuWeek = null;
+function openMenu(wi = FLAT[POS].w) {
+  menuWeek = wi;
+  const ov = $("#menu"), w = DATA.weeks[wi];
+  ov.innerHTML = "";
+  const box = h("div", "ovin"), hd = h("div", "ovh");
+  hd.append(h("h2", "", esc(w.label)), h("span", "grow"));
+  const tabs = h("div", "tabs");
+  DATA.weeks.forEach((x, k) => { const b = h("button", k === wi ? "on" : "", esc(x.short || x.label)); b.onclick = () => openMenu(k); tabs.append(b); });
+  const x = h("button", "x", "×"); x.onclick = closeAll;
+  hd.append(tabs, x); box.append(hd);
+  const g = h("div", "thumbs"); let lastS = null;
+  w.slides.forEach((s, k) => {
+    if (s.s !== lastS) { g.append(h("div", "secrow", esc(s.s || ""))); lastS = s.s; }
+    const j = weekStart(wi) + k, t = h("div", "th"); t.dataset.j = j;
+    t.append(thumb(j), h("div", "lab", `<b>${k + 1}</b><span>${esc(plain(s.t))}</span>`));
+    t.onclick = () => { closeAll(); go(j); };
+    g.append(t);
+  });
+  box.append(g); ov.append(box); ov.classList.add("on");
+  markMenu();
+  $(".th.cur", ov)?.scrollIntoView({ block: "center" });
+}
+function markMenu() { $$("#menu .th").forEach(t => t.classList.toggle("cur", +t.dataset.j === POS)); }
+const plain = s => String(s || "").replace(/\*\*|_/g, "");
+
+function openWeeks() {
+  const ov = $("#weeks"); ov.innerHTML = "";
+  const box = h("div", "ovin"), hd = h("div", "ovh");
+  const x = h("button", "x", "×"); x.onclick = closeAll;
+  hd.append(h("h2", "", "Weeks"), h("span", "grow"), x); box.append(hd);
+  const g = h("div", "weeks");
+  [...DATA.weeks].map((w, k) => [w, k]).reverse().forEach(([w, k]) => {
+    const c = h("div", "wkc" + (FLAT[POS].w === k ? " cur" : ""));
+    c.append(h("div", "d", esc(w.label)), h("div", "n", `${w.slides.length} slides · ${esc(w.title || "")}`));
+    const ch = h("div", "chips"); w.sections.forEach(s => ch.append(h("span", "pill", esc(s)))); c.append(ch);
+    c.append(h("div", "", "")); const tf = h("div", ""); tf.style.marginTop = "14px"; tf.append(thumb(weekStart(k))); c.append(tf);
+    c.onclick = () => { closeAll(); go(weekStart(k)); };
+    g.append(c);
+  });
+  box.append(g); ov.append(box); ov.classList.add("on");
+}
+
+/* progress: every project (section) across the weeks */
+function openTrack() {
+  const ov = $("#track"); ov.innerHTML = "";
+  const box = h("div", "ovin"), hd = h("div", "ovh");
+  const x = h("button", "x", "×"); x.onclick = closeAll;
+  hd.append(h("h2", "", "Progress"), h("span", "grow"), x); box.append(hd);
+  const skip = new Set(["Overview", "Today", "Next", "Status", "References", "Intro"]);
+  const projects = [];
+  DATA.weeks.forEach(w => w.slides.forEach(s => { const p = s.p || s.s; if (p && !skip.has(p) && !projects.includes(p)) projects.push(p); }));
+  const g = h("div", "tl"); g.style.gridTemplateColumns = `160px repeat(${DATA.weeks.length},minmax(170px,1fr))`;
+  g.append(h("div", ""));
+  DATA.weeks.forEach(w => g.append(h("div", "ch", esc(w.short || w.label))));
+  projects.forEach(p => {
+    g.append(h("div", "rh", esc(p)));
+    DATA.weeks.forEach((w, wi) => {
+      const items = w.slides.map((s, k) => [s, k]).filter(([s]) => (s.p || s.s) === p && s.k !== "section");
+      const c = h("div", "cell" + (items.length ? "" : " empty"));
+      items.forEach(([s, k]) => { const a = h("a", "", esc(plain(s.t))); a.onclick = () => { closeAll(); go(weekStart(wi) + k); }; c.append(a); });
+      g.append(c);
+    });
+  });
+  box.append(g); ov.append(box); ov.classList.add("on");
+}
+function openHelp() {
+  const ov = $("#help"); ov.innerHTML = "";
+  const box = h("div", "ovin"), hd = h("div", "ovh"), x = h("button", "x", "×"); x.onclick = closeAll;
+  hd.append(h("h2", "", "Keys"), h("span", "grow"), x); box.append(hd);
+  const g = h("div", "help");
+  [["Next", "→ ↓ Space Enter"], ["Back", "← ↑ ⇧Space"], ["Very first slide", "Home"], ["Very last slide", "End"],
+   ["Start of this week", "⇧Home"], ["End of this week", "⇧End"], ["Previous / next week", "[ ]"], ["Slide n of this week", "n Enter"],
+   ["Filmstrip of everything", "S"], ["Slides of a week", "M"], ["All weeks", "W"], ["Progress by project", "T"], ["Speaker notes", "N"],
+   ["Full screen", "F"], ["Close", "Esc"], ["Lock", "L"], ["This list", "?"]]
+    .forEach(([a, b]) => g.append(h("div", "", `<span>${a}</span><span>${b.split(" ").map(k => `<kbd>${k}</kbd>`).join("")}</span>`)));
+  box.append(g); ov.append(box); ov.classList.add("on");
+}
+function closeAll() { $$(".ov").forEach(o => { o.classList.remove("on"); o.innerHTML = ""; }); }
+const anyOpen = () => $$(".ov").some(o => o.classList.contains("on"));
+
+/* ================================================================ input */
+let typed = "", typedT = 0;
+function key(e) {
+  if ($("#gate:not(.off)")) return;
+  const k = e.key;
+  if (k === "Escape") { closeWkMenu(); toggleStrip(false); closeAll(); typed = ""; $("#jump").style.display = "none"; return; }
+  if (/^\d$/.test(k)) { typed += k; clearTimeout(typedT); typedT = setTimeout(() => { typed = ""; $("#jump").style.display = "none"; }, 2000); $("#jump").textContent = "Slide " + typed; $("#jump").style.display = "block"; return; }
+  if (k === "Enter" && typed) { const n = +typed; typed = ""; $("#jump").style.display = "none"; const w = FLAT[POS].w; go(Math.min(weekEnd(w), weekStart(w) + n - 1)); e.preventDefault(); return; }
+  const lower = k.toLowerCase();
+  if (lower === "m" || lower === "g") { anyOpen() ? closeAll() : openMenu(); return; }
+  if (lower === "w") { const on = $("#weeks").classList.contains("on"); closeAll(); if (!on) openWeeks(); return; }
+  if (lower === "t") { const on = $("#track").classList.contains("on"); closeAll(); if (!on) openTrack(); return; }
+  if (k === "?" || k === "/") { const on = $("#help").classList.contains("on"); closeAll(); if (!on) openHelp(); return; }
+  if (lower === "s") { toggleStrip(); return; }
+  if (lower === "n") { $("#notes").classList.toggle("on"); return; }
+  if (lower === "f") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); return; }
+  if (lower === "l") { Crypto.lock(); location.reload(); return; }
+  if (anyOpen()) return;
+  const w = FLAT[POS].w;
+  if (k === "Home") { go(e.shiftKey ? weekStart(w) : 0); e.preventDefault(); return; }
+  if (k === "End") { go(e.shiftKey ? weekEnd(w) : FLAT.length - 1); e.preventDefault(); return; }
+  if (k === "[") { go(weekStart(Math.max(0, w - 1))); return; }
+  if (k === "]") { go(weekStart(Math.min(DATA.weeks.length - 1, w + 1))); return; }
+  if (k === " " && e.shiftKey) { prev(); e.preventDefault(); return; }
+  if (["ArrowRight", "ArrowDown", " ", "Enter", "PageDown"].includes(k)) { next(); e.preventDefault(); return; }
+  if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) { prev(); e.preventDefault(); return; }
+}
+
+/* ================================================================ boot */
+async function boot() {
+  canvas = $(".canvas"); canvas.append(chrome);
+  addEventListener("resize", () => { fit(); if (curEl) $$(".dia", curEl).forEach(d => d._layout()); updateChrome(POS); });
+  fit();
+  DATA = JSON.parse(new TextDecoder().decode(await Crypto.bytes("index.json")));
+  DATA.weeks.forEach((w, wi) => w.slides.forEach((s, i) => FLAT.push({ w: wi, i })));
+  let start = weekStart(DATA.weeks.length - 1);
+  const m = /^#\/([\w-]+)\/(\d+)/.exec(location.hash);
+  if (m) { const wi = DATA.weeks.findIndex(w => w.id === m[1]); if (wi >= 0) start = Math.min(weekEnd(wi), weekStart(wi) + (+m[2]) - 1); }
+  go(start, { force: true });
+  addEventListener("keydown", key);
+  canvas.addEventListener("click", e => { if (e.target.closest("a,button,.outline,.refs,.wkmenu")) return;
+    if ($("#strip").classList.contains("on")) { toggleStrip(false); return; } if (e.shiftKey) prev(); else next(); });
+  let tx = null;
+  addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, { passive: true });
+  addEventListener("touchend", e => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) d < 0 ? next() : prev(); tx = null; });
+  setTimeout(() => { $("#hint").style.opacity = 0; }, 4000);
+}
+
+(async () => {
+  if (!crypto.subtle) { $("#gate .err").textContent = "Open this page over https."; return; }
+  if (await Crypto.init()) { $("#gate").classList.add("off"); boot(); return; }
+  $("#gate input").focus();
+  $("#gate form").onsubmit = async e => {
+    e.preventDefault();
+    $("#gate .err").textContent = "";
+    if (await Crypto.unlock($("#gate input").value)) { $("#gate").classList.add("off"); boot(); }
+    else { $("#gate .err").textContent = "Not that one."; $("#gate input").select(); }
+  };
+})();
