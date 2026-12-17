@@ -118,6 +118,7 @@ function item(it, ctx) {
   if (it.txt) { const e = h("div", "txt", md(it.txt)); e.dataset.a = ""; return e; }
   if (it.m3) return m3El(it, ctx);
   if (it.big) { const e = h("div", "big", md(it.big)); e.dataset.a = ""; return e; }
+  if (it.toc) { const e = h("div", "toc"); it.toc.forEach(([n, t, x], i) => { const r = h("div", "tocr", `<span class="tn">${esc(n)}</span><span class="tt">${md(t)}</span><span class="tx">${md(x)}</span>`); r.style.animationDelay = (0.1 + i * 0.07) + "s"; e.append(r); }); e.dataset.a = ""; return e; }
   if (it.chips) { const e = h("div", "chips"); it.chips.forEach(c => e.append(h("span", "pill", md(c)))); e.dataset.a = ""; return e; }
   if (it.stats) {
     const e = h("div", "stats" + (it.h ? " h" : ""));
@@ -430,10 +431,12 @@ function rpEl(r, ctx) {
   const S = r.sig.sig, N = S.t.length, T = S.t[N - 1];
   const NS = "http://www.w3.org/2000/svg", mk = (t, a, p) => { const x = document.createElementNS(NS, t); for (const k in a) x.setAttribute(k, a[k]); if (p) p.append(x); return x; };
   const plots = [], live = [];
+  const seek = t => { if (v.tagName !== "VIDEO") return; v.currentTime = Math.max(0, Math.min(T - 0.05, t)); v.play().catch(() => { }); };
   // a time plot: series [[key, colour, dash]], y range, label; future drawn faint, past solid (clip follows the playhead)
   const plot = (title, series, y0, y1, unit, hline) => {
     const wrap = h("div", "rpplot", `<div class="rpt">${title}</div>`), W = 600, H = 120;
     const svg = mk("svg", { viewBox: `0 0 ${W} ${H + 16}`, preserveAspectRatio: "none" }); wrap.append(svg);
+    svg.onclick = ev => { ev.stopPropagation(); const b = svg.getBoundingClientRect(); seek((ev.clientX - b.left) / b.width * T); };
     const id = "c" + Math.random().toString(36).slice(2);
     const cp = mk("clipPath", { id }, mk("defs", {}, svg)), cr = mk("rect", { x: 0, y: -10, width: 0, height: H + 30 }, cp);
     (r.sig.phases || []).forEach(([a, b], k) => k % 2 === 0 && mk("rect", { x: a / T * W, y: 0, width: (b - a) / T * W, height: H, fill: "#F3EFE8" }, svg));
@@ -458,6 +461,10 @@ function rpEl(r, ctx) {
     const row = (lab, thr) => { const x = h("div", "rprow", `<span class="k">${lab}</span><b>–</b><span class="th">${thr}</span><i></i>`); rows.append(x); return x; };
     const rd = row("<i>d</i>", "&lt; 15 mm"), rw = row("|<i>w</i> − 2<i>ρ</i>|", "&lt; 10 mm");
     const eta = h("div", "rpeta"), ph = h("div", "rpph", ["grasp", "lift", "carry", "regrasp"].map(x => `<span data-p="${x}">${x}</span>`).join(""));
+    // a chip jumps the replay to where that phase begins; regrasp never fires in this run, so it stays inert
+    const first = name => { for (let i = 0; i < N; i++) if ((S.eta[i] ? S.phase[i] : "grasp") === name) return S.t[i]; return null; };
+    $$("span", ph).forEach(x => { const t0 = first(x.dataset.p); if (t0 == null) { x.classList.add("na"); x.title = "Never triggered in this run"; return; }
+      x.classList.add("go"); x.title = "Jump to " + x.dataset.p; x.onclick = ev => { ev.stopPropagation(); seek(t0); }; });
     side.append(rows, eta, ph, plot("Fingers (mm)", FING, 18, 50, "mm", r.sig.bar_radius_mm), legend(LEG4));
     live.push(i => {
       const d = S.d[i], w = S.w_err[i];
@@ -818,8 +825,9 @@ const ZE = "cubic-bezier(.65,0,.25,1)";
 function zoomIn(from, r, to, dur = 760) {            // `from` dives into rect r; `to` grows out of it
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(W / r.w, H / r.h) * .9, s0 = 1 / k;
   from.style.transformOrigin = to.style.transformOrigin = "0 0";
-  from.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
-  return to.animate([{ transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }, { offset: .35, opacity: .9 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
+  // the table stays solid while the camera flies into the row; the detail only takes over in the second half
+  from.animate([{ transform: "none", opacity: 1 }, { offset: .65, opacity: 1 }, { transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
+  return to.animate([{ transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }, { offset: .5, opacity: 0 }, { offset: .82, opacity: 1 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
 }
 function zoomOut(from, r, to, dur = 760) {           // `from` shrinks back into rect r of `to`
   const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(W / r.w, H / r.h) * .9, s0 = 1 / k;
@@ -829,22 +837,39 @@ function zoomOut(from, r, to, dur = 760) {           // `from` shrinks back into
 }
 function rowEl(root, name) { return $$("tr[data-row]", root).find(t => t.dataset.row === name); }
 function flash(row) { if (row) row.animate([{ background: "rgba(242,107,29,.18)" }, { background: "transparent" }], { duration: 900, easing: "ease-out" }); }
+// spotlight: the chosen row lights up, the rest of the table steps back; resolves after the hold
+const SPOT_HOLD = 1000, ZIN = 1700, ZOUT = 1000;
+function spot(row, hold = SPOT_HOLD) {
+  if (!row) return Promise.resolve();
+  const tb = row.closest(".tb"); tb.classList.add("spot"); row.classList.add("lit");
+  return new Promise(r => setTimeout(r, hold));
+}
+function unspot(root) { $$(".tb.spot", root).forEach(t => t.classList.remove("spot")); $$("tr.lit", root).forEach(t => t.classList.remove("lit")); }
 /* returns true when it handled the transition */
 function zoomTransition(old, ps, el, s) {
   if (!old || !ps) return false;
   const tableOf = x => x.zid, detail = x => x.zoom;
-  // table -> detail
-  if (tableOf(ps) && detail(s) && s.zoom.t === ps.zid) { const r = rowEl(old, s.zoom.row); if (!r) return false; flash(r); zoomIn(old, rectIn(r), el); return true; }
-  // detail -> its table
-  if (detail(ps) && tableOf(s) && ps.zoom.t === s.zid) { const r = rowEl(el, ps.zoom.row); if (!r) return false; zoomOut(old, rectIn(r), el).then(() => flash(rowEl(el, ps.zoom.row))); return true; }
-  // detail -> detail of the same table: out to the table, then into the next row
+  // table -> detail: light the row, hold so it reads, then dive into it slowly
+  if (tableOf(ps) && detail(s) && s.zoom.t === ps.zid) {
+    const r = rowEl(old, s.zoom.row); if (!r) return false;
+    el.style.opacity = 0;
+    spot(r).then(() => { if (el.isConnected) { el.style.opacity = ""; zoomIn(old, rectIn(r), el, ZIN); } });
+    return true;
+  }
+  // detail -> its table: pull back out, then light the row we came from
+  if (detail(ps) && tableOf(s) && ps.zoom.t === s.zid) {
+    const r = rowEl(el, ps.zoom.row); if (!r) return false;
+    zoomOut(old, rectIn(r), el, ZOUT).then(() => { r.classList.add("lit"); r.closest(".tb").classList.add("spot"); setTimeout(() => unspot(el), 1100); });
+    return true;
+  }
+  // detail -> detail of the same table: out to the table, light the next row, then into it
   if (detail(ps) && detail(s) && ps.zoom.t === s.zoom.t) {
     const tj = weekIdx(x => x.zid === s.zoom.t); if (tj < 0) return false;
     const ghost = renderSlide(sl(tj), { thumb: true }); ghost.style.pointerEvents = "none"; canvas.insertBefore(ghost, el);
     const a = rowEl(ghost, ps.zoom.row), b = rowEl(ghost, s.zoom.row); if (!a || !b) { ghost.remove(); return false; }
     el.style.opacity = 0;
-    zoomOut(old, rectIn(a), ghost, 620).then(() => { flash(b); return new Promise(r => setTimeout(r, 160)); })
-      .then(() => { el.style.opacity = ""; return zoomIn(ghost, rectIn(b), el, 620); }).then(() => ghost.remove());
+    zoomOut(old, rectIn(a), ghost, ZOUT).then(() => spot(b, 750))
+      .then(() => { el.style.opacity = ""; return zoomIn(ghost, rectIn(b), el, ZIN); }).then(() => ghost.remove());
     return true;
   }
   return false;
@@ -866,7 +891,7 @@ function go(i, opt = {}) {
   if (old && zoomTransition(old, oldS, el, s)) {
     leave(old);
     clearTimeout(busy);
-    busy = setTimeout(() => { $$(".slide", canvas).forEach(x => { if (x !== curEl) x.remove(); }); }, 1700);
+    busy = setTimeout(() => { $$(".slide", canvas).forEach(x => { if (x !== curEl) x.remove(); }); }, 3600);
   } else if (old) {
     leave(old);
     const newR = rects(el), ov = h("div", ""); ov.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:4";
@@ -1056,7 +1081,7 @@ async function boot() {
   canvas.addEventListener("click", e => {
     const tr = e.target.closest("tr[data-row]"), cur = sl(POS);
     if (tr && cur.zid) { const j = weekIdx(x => x.zoom && x.zoom.t === cur.zid && x.zoom.row === tr.dataset.row); if (j >= 0) { go(j); return; } }
-    if (e.target.closest("a,button,.outline,.refs,.wkmenu")) return;
+    if (e.target.closest("a,button,.outline,.refs,.wkmenu,.rpph,.rpplot")) return;
     if ($("#strip").classList.contains("on")) { toggleStrip(false); return; } if (e.shiftKey) prev(); else next(); });
   // swipe = next / previous, but never while scrolling the filmstrip, a menu or an overlay: only a tap there acts
   let tx = null, ty = null;
