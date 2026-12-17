@@ -127,6 +127,10 @@ function item(it, ctx) {
   if (it.m3) return m3El(it, ctx);
   if (it.tl) return tlEl(it.tl, ctx);
   if (it.ag) return agEl(it.ag, ctx);
+  if (it.anim) { const e = h("div", "anim"); e.dataset.k = "an:" + it.anim; e.dataset.a = ""; e._anim = it.anim; e._opts = it; if (ctx.thumb) e._thumb = 1; return e; }
+  if (it.zg) return zgEl(it.zg, ctx);
+  if (it.bars) return barsEl(it.bars, ctx);
+  if (it.eq) { const e = h("div", "eq" + (it.small ? " small" : ""), it.eq); e.dataset.a = ""; return e; }
   if (it.table) return tableEl(it.table);
   if (it.reflist) {
     const e = h("div", "reflist");
@@ -139,7 +143,7 @@ function item(it, ctx) {
 }
 
 function cardEl(c, ctx) {
-  const e = h("div", "card" + (c.dark ? " dark" : "") + (c.bare ? " bare" : ""));
+  const e = h("div", "card" + (c.dark ? " dark" : "") + (c.bare ? " bare" : "") + (c.mid ? " mid" : ""));
   e.dataset.k = "c:" + (c.k || (c.l || "") + "|" + (c.h || ""));
   e.dataset.a = "";
   if (c.w) e.style.flex = c.w; else e.style.flex = 1;
@@ -375,6 +379,56 @@ function agCtl({ a, v, co, els, q, ph, heads }) {
   };
 }
 
+
+/* ---- live diagrams (anims.js) */
+function startAnim(e) { if (e._stop || !window.ANIM || !ANIM[e._anim]) return; e.innerHTML = "";
+  const r = ANIM[e._anim](e, e._opts || {}); e._stop = () => { r.stop(); e._stop = null; };
+  if (e._thumb) setTimeout(() => e._stop && e._stop(), 2600); }
+
+/* ---- zoom-out grid: one rollout fills the frame, then the camera pulls back to all of them */
+function zgEl(z, ctx) {
+  const e = h("div", "zg"); e.dataset.k = "zg:" + (z.id || z.items.length); e.dataset.a = "";
+  const c = z.c, r = Math.ceil(z.items.length / c);
+  const inn = h("div", "zgin"); inn.style.gridTemplateColumns = `repeat(${c},1fr)`; inn.style.aspectRatio = `${c * 16} / ${r * 9}`;
+  z.items.forEach((x, i) => {
+    const cell = h("div", "zgc");
+    const v = document.createElement(ctx.thumb || !x.v ? "img" : "video");
+    if (v.tagName === "VIDEO") { v.muted = true; v.loop = true; v.playsInline = true; v.preload = i === (z.f || 0) ? "auto" : "metadata"; v.dataset.src = x.v; v.dataset.tl = "1"; if (x.p) v.dataset.poster = x.p; }
+    else v.dataset.src = x.p || x.i;
+    cell.append(v); if (x.cap) cell.append(h("div", "cap", md(x.cap)));
+    inn.append(cell);
+  });
+  const badge = h("div", "zgb", z.count ? `<b>${esc(z.count.v)}</b><span>${esc(z.count.l)}</span>` : "");
+  e.append(inn, badge); e._zg = { z, inn, badge, c, r };
+  if (ctx.thumb) e.classList.add("out");
+  return e;
+}
+function startZg(e) {
+  const { z, inn, badge, c, r } = e._zg, f = z.f || 0, fx = f % c, fy = Math.floor(f / c), vids = $$("video", inn);
+  inn.getAnimations().forEach(a => a.cancel()); e.classList.remove("out");
+  const k = c, tx = -(fx / c) * 100 * k, ty = -(fy / r) * 100 * k;
+  inn.style.transformOrigin = "0 0";
+  const first = vids[f]; if (first) { first.currentTime = 0; first.play().catch(() => { }); }
+  const a = inn.animate([{ transform: `translate(${tx}%,${ty}%) scale(${k})` }, { transform: `translate(${tx}%,${ty}%) scale(${k})`, offset: z.hold ? z.hold / (z.hold + 2600) : .4 }, { transform: "none" }],
+    { duration: (z.hold || 1800) + 2600, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" });
+  setTimeout(() => { if (!e.closest(".slide")?._active) return; vids.forEach(v => v.play().catch(() => { })); }, (z.hold || 1800) + 200);
+  a.finished.then(() => { e.classList.add("out"); }).catch(() => { });
+}
+
+/* ---- bars that grow in, numbers that count up */
+function barsEl(b, ctx) {
+  const e = h("div", "bars"); e.dataset.k = "bars:" + (b.id || ""); e.dataset.a = "";
+  const mx = b.max || Math.max(...b.rows.map(x => x.v));
+  b.rows.forEach((x, i) => {
+    const r = h("div", "brow" + (x.hi ? " hi" : ""), `<span class="bl">${md(x.l)}</span><span class="bt"><i></i></span><span class="bv">${esc(x.txt ?? String(x.v))}</span>`);
+    $("i", r).style.setProperty("--w", (x.v / mx * 100) + "%"); $("i", r).style.animationDelay = (0.15 + i * 0.12) + "s";
+    if (x.c) $("i", r).style.background = x.c;
+    e.append(r);
+  });
+  if (b.note) e.append(h("div", "bnote", md(b.note)));
+  return e;
+}
+
 /* ---- 3D turntables: one WebGL canvas over a grid of cells */
 function m3El(it, ctx) {
   const e = h("div", "m3"); e.dataset.k = "m3:" + it.m3.map(x => x.k).join(","); e.dataset.a = "";
@@ -534,10 +588,12 @@ function toggleWkMenu(anchor) {
   if (m) { closeWkMenu(); return; }
   m = h("div", "wkmenu");
   const cur = FLAT[POS].w, row = (lab, sub, fn, cls = "") => { const r = h("button", "wkrow " + cls, `<span>${lab}</span>${sub ? `<small>${sub}</small>` : ""}`); r.onclick = ev => { ev.stopPropagation(); closeWkMenu(); fn(); }; m.append(r); };
+  const mi = DATA.weeks.findIndex(x => x.master), f0 = DATA.weeks.findIndex(x => !x.master);
+  if (mi >= 0) row(`<b class="mst">Master deck</b>`, `${DATA.weeks[mi].slides.length} slides · the whole paper`, () => go(weekStart(mi)), mi === cur ? "cur" : "");
   row("Start of this week", "", () => go(weekStart(cur)));
-  row("Very first slide", esc(DATA.weeks[0].label), () => go(0));
+  row("Very first slide", esc(DATA.weeks[f0].label), () => go(weekStart(f0)));
   m.append(h("div", "wksep"));
-  [...DATA.weeks].map((x, k) => [x, k]).reverse().forEach(([x, k]) =>
+  [...DATA.weeks].map((x, k) => [x, k]).filter(([x]) => !x.master).reverse().forEach(([x, k]) =>
     row(esc(x.label), `${x.slides.length} slides · ${esc(x.sections.filter(t => !["Overview", "Next", "References"].includes(t)).slice(0, 3).join(" · "))}`, () => go(weekStart(k)), k === cur ? "cur" : ""));
   chrome.append(m);
   m.animate([{ opacity: 0, transform: "translateY(-6px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.32,1.25,.42,1)" });
@@ -578,8 +634,9 @@ function markStrip(center) {
   if (c && st.classList.contains("on")) c.scrollIntoView({ inline: "center", block: "nearest", behavior: center ? "instant" : "smooth" });
 }
 function thumbFrame(j) {
-  const c = h("div", "canvas"); c.style.width = W + "px"; c.style.height = H + "px"; c.style.transform = `scale(${176 / W})`;
-  c.append(renderSlide(sl(j), { thumb: true })); hydrate(c); return c;
+  const tw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--thw")) || 176;
+  const c = h("div", "canvas"); c.style.width = W + "px"; c.style.height = H + "px"; c.style.transform = `scale(${tw / W})`;
+  c.append(renderSlide(sl(j), { thumb: true })); hydrate(c); $$(".anim", c).forEach(startAnim); $$(".bars", c).forEach(b => b.classList.add("go", "now")); return c;
 }
 
 /* the current topic's chevron: its slides */
@@ -620,6 +677,7 @@ const TEXTK = k => k === "t" || k === "sub" || k === "take" || k === "big" || k 
 function leave(el) {
   el._active = false;
   el._ctl?.stop?.();
+  $$(".anim", el).forEach(a => a._stop && a._stop());
   $$("video", el).forEach(v => v.pause());
   $$(".m3", el).forEach(m => m._stop && m._stop());
 }
@@ -629,6 +687,9 @@ function enter(el) {
   $$("video", el).forEach(v => { if (v.src && !v.dataset.tl) { v.currentTime = 0; v.play().catch(() => { }); } });
   $$(".m3", el).forEach(m => m._m3 && startM3(m));
   $$(".dia", el).forEach(d => { d._layout(); setTimeout(d._layout, 700); });
+  $$(".anim", el).forEach(startAnim);
+  $$(".zg", el).forEach(startZg);
+  $$(".bars", el).forEach(b => { b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); });
   el._ctl = null;
   const t = $$(".media", el).find(m => m._tl);
   if (t) el._ctl = timeline(t._tl);
@@ -820,8 +881,9 @@ function openWeeks() {
   const x = h("button", "x", "×"); x.onclick = closeAll;
   hd.append(h("h2", "", "Weeks"), h("span", "grow"), x); box.append(hd);
   const g = h("div", "weeks");
-  [...DATA.weeks].map((w, k) => [w, k]).reverse().forEach(([w, k]) => {
-    const c = h("div", "wkc" + (FLAT[POS].w === k ? " cur" : ""));
+  const ord = [...DATA.weeks].map((w, k) => [w, k]); ord.sort((a, b) => (b[0].master ? 1 : 0) - (a[0].master ? 1 : 0) || b[1] - a[1]);
+  ord.forEach(([w, k]) => {
+    const c = h("div", "wkc" + (FLAT[POS].w === k ? " cur" : "") + (w.master ? " mst" : ""));
     c.append(h("div", "d", esc(w.label)), h("div", "n", `${w.slides.length} slides · ${esc(w.title || "")}`));
     const ch = h("div", "chips"); w.sections.forEach(s => ch.append(h("span", "pill", esc(s)))); c.append(ch);
     c.append(h("div", "", "")); const tf = h("div", ""); tf.style.marginTop = "14px"; tf.append(thumb(weekStart(k))); c.append(tf);
@@ -839,13 +901,14 @@ function openTrack() {
   hd.append(h("h2", "", "Progress"), h("span", "grow"), x); box.append(hd);
   const skip = new Set(["Overview", "Today", "Next", "Status", "References", "Intro"]);
   const projects = [];
-  DATA.weeks.forEach(w => w.slides.forEach(s => { const p = s.p || s.s; if (p && !skip.has(p) && !projects.includes(p)) projects.push(p); }));
-  const g = h("div", "tl"); g.style.gridTemplateColumns = `160px repeat(${DATA.weeks.length},minmax(170px,1fr))`;
+  const WK = DATA.weeks.map((w, wi) => [w, wi]).filter(([w]) => !w.master);
+  WK.forEach(([w]) => w.slides.forEach(s => { const p = s.p || s.s; if (p && !skip.has(p) && !projects.includes(p)) projects.push(p); }));
+  const g = h("div", "tl"); g.style.gridTemplateColumns = `160px repeat(${WK.length},minmax(170px,1fr))`;
   g.append(h("div", ""));
-  DATA.weeks.forEach(w => g.append(h("div", "ch", esc(w.short || w.label))));
+  WK.forEach(([w]) => g.append(h("div", "ch", esc(w.short || w.label))));
   projects.forEach(p => {
     g.append(h("div", "rh", esc(p)));
-    DATA.weeks.forEach((w, wi) => {
+    WK.forEach(([w, wi]) => {
       const items = w.slides.map((s, k) => [s, k]).filter(([s]) => (s.p || s.s) === p && s.k !== "section");
       const c = h("div", "cell" + (items.length ? "" : " empty"));
       items.forEach(([s, k]) => { const a = h("a", "", esc(plain(s.t))); a.onclick = () => { closeAll(); go(weekStart(wi) + k); }; c.append(a); });
@@ -914,9 +977,14 @@ async function boot() {
     if (tr && cur.zid) { const j = weekIdx(x => x.zoom && x.zoom.t === cur.zid && x.zoom.row === tr.dataset.row); if (j >= 0) { go(j); return; } }
     if (e.target.closest("a,button,.outline,.refs,.wkmenu")) return;
     if ($("#strip").classList.contains("on")) { toggleStrip(false); return; } if (e.shiftKey) prev(); else next(); });
-  let tx = null;
-  addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, { passive: true });
-  addEventListener("touchend", e => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) d < 0 ? next() : prev(); tx = null; });
+  // swipe = next / previous, but never while scrolling the filmstrip, a menu or an overlay: only a tap there acts
+  let tx = null, ty = null;
+  addEventListener("touchstart", e => {
+    const t = e.target;
+    tx = t.closest && t.closest("#strip,.wkmenu,.ov.on,#notes,#gate,.tl .cell") ? null : e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchend", e => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+    if ($("#strip").classList.contains("on")) return;
+    if (Math.abs(d) > 50 && Math.abs(d) > 1.5 * Math.abs(dy)) d < 0 ? next() : prev(); });
   setTimeout(() => { $("#hint").style.opacity = 0; }, 4000);
 }
 
