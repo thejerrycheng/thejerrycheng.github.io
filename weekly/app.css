@@ -644,3 +644,41 @@ body.hasrefs #hint{display:none}
 .ag.done .agnext{display:none}
 @keyframes nudge{0%,100%{transform:none}50%{transform:translateX(3px)}}
 .agside.saying > .agnext{opacity:1!important}
+
+/* paper outline */
+.outl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 56px;height:100%;padding:6px 4px 0}
+.ocol{display:flex;flex-direction:column;gap:26px}
+.osec{animation:tocin .6s var(--ease) both}
+.osec .oh{display:flex;align-items:baseline;gap:12px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.osec .on{font-size:15px;font-weight:700;color:var(--accent);letter-spacing:.04em;min-width:26px}
+.osec .ot{font-size:24px;font-weight:600;letter-spacing:-.01em;color:#1D1D1F}
+.osec .otag{margin-left:auto;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px}
+.osec.s0 .otag{background:var(--f0);color:#1E6942} .osec.s1 .otag{background:var(--f1);color:#8A4A12} .osec.s2 .otag{background:var(--f2);color:#24527D}
+.osec.s0 .oh{border-color:var(--p0)} .osec.s1 .oh{border-color:var(--p1)} .osec.s2 .oh{border-color:var(--p2)}
+.osec ul{list-style:none;margin:0;padding:0 0 0 38px;display:flex;flex-direction:column;gap:3px}
+.osec li{font-size:19px;line-height:1.3;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.osec li.todo{color:var(--pp);font-weight:600}
+
+/* what changed: the outline, graded in place (rewritten → orange, polished → tint, unchanged → steps back) */
+.outl{position:relative}
+.outl.grade .osec{animation:none}
+.outl.grade li{border-radius:6px;margin-left:-8px;padding:1px 8px;animation:gu .7s var(--d,.4s) var(--ease) both}
+.outl.grade li.g-h{animation-name:gh}
+.outl.grade li.g-p{animation-name:gp}
+.outl.grade li.todo{animation:none}
+@keyframes gh{from{background:transparent;color:var(--soft)}to{background:rgba(242,107,29,.14);color:#A9480D;font-weight:600}}
+@keyframes gp{from{background:transparent;color:var(--soft)}to{background:rgba(242,107,29,.05);color:var(--ink)}}
+@keyframes gu{from{opacity:1}to{opacity:.3}}
+.outl.grade .osec .oh{transition:opacity .6s}
+.outl.grade .osec:not(.has-h):not(.g-p) .oh{animation:gu .7s .35s var(--ease) both}
+.outl.grade .osec.g-p .oh .ot{color:var(--ink)}
+.olegend{position:absolute;right:4px;top:-74px;display:flex;gap:18px;font-size:14px;font-weight:600;color:var(--grey)}
+.olegend span{display:flex;align-items:center;gap:7px}
+.olegend span::before{content:"";width:14px;height:14px;border-radius:4px}
+.olegend .lh::before{background:rgba(242,107,29,.28)} .olegend .lh{color:#A9480D}
+.olegend .lp::before{background:rgba(242,107,29,.1)}
+.olegend .lu::before{background:#EFE9DF}
+.outl.grade li{padding:0 8px!important}
+@keyframes gp{from{background:transparent;color:var(--soft)}to{background:transparent;color:var(--soft)}}
+.outl.grade li.g-p{opacity:.75}
+.olegend .lp::before{background:transparent;box-shadow:inset 0 0 0 1.5px #E2DBCF}

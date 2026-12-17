@@ -118,6 +118,21 @@ function item(it, ctx) {
   if (it.txt) { const e = h("div", "txt", md(it.txt)); e.dataset.a = ""; return e; }
   if (it.m3) return m3El(it, ctx);
   if (it.big) { const e = h("div", "big", md(it.big)); e.dataset.a = ""; return e; }
+  if (it.outline) {                                   // the paper's outline: columns of sections, each with its subsections
+    const e = h("div", "outl" + (it.grade ? " grade" : "")); let i = 0;    // grade: the same outline, lit by how much each part changed
+    it.outline.forEach(col => { const c = h("div", "ocol"); col.forEach(sec => {
+      const d = h("div", "osec" + (sec.c ? " " + sec.c : "") + (sec.g ? " g-" + sec.g : "")); d.dataset.k = "ol:" + sec.n;
+      const hd = h("div", "oh", `<span class="on">${esc(sec.n)}</span><span class="ot">${md(sec.t)}</span>${sec.tag ? `<span class="otag">${esc(sec.tag)}</span>` : ""}`);
+      d.append(hd);
+      if (sec.sub.length) { const ul = h("ul"); sec.sub.forEach((x, j) => { const [t, g] = Array.isArray(x) ? x : [x, ""];
+        const li = h("li", (/to do/.test(t) ? "todo " : "") + (g ? "g-" + g : ""), md(t)); li.dataset.k = "ol:" + sec.n + ":" + j;
+        li.style.setProperty("--d", (0.35 + 0.025 * i++) + "s"); ul.append(li); }); d.append(ul); }
+      if (!it.grade) d.style.animationDelay = (0.08 + 0.06 * i++) + "s";
+      if (it.grade && sec.sub.some(x => Array.isArray(x) && x[1] === "h")) d.classList.add("has-h");
+      c.append(d); }); e.append(c); });
+    if (it.grade) e.append(h("div", "olegend", '<span class="lh">Rewritten</span><span class="lp">Polished</span>'));
+    e.dataset.a = ""; return e;
+  }
   if (it.toc) { const e = h("div", "toc"); it.toc.forEach(([n, t, x], i) => { const r = h("div", "tocr", `<span class="tn">${esc(n)}</span><span class="tt">${md(t)}</span><span class="tx">${md(x)}</span>`); r.style.animationDelay = (0.1 + i * 0.07) + "s"; e.append(r); }); e.dataset.a = ""; return e; }
   if (it.lead) { const e = h("div", "lead", md(it.lead)); e.dataset.a = ""; return e; }
   if (it.chips) { const e = h("div", "chips"); it.chips.forEach(c => e.append(h("span", "pill", md(c).replace(/\s\[([\d,]+)\]$/, ' <span class="cn">[$1]</span>')))); e.dataset.a = ""; return e; }
