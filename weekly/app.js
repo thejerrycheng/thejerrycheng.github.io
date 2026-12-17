@@ -129,6 +129,7 @@ function item(it, ctx) {
   if (it.ag) return agEl(it.ag, ctx);
   if (it.anim) { const e = h("div", "anim"); e.dataset.k = "an:" + it.anim; e.dataset.a = ""; e._anim = it.anim; e._opts = it; if (ctx.thumb) e._thumb = 1; return e; }
   if (it.zg) return zgEl(it.zg, ctx);
+  if (it.rp) return rpEl(it.rp, ctx);
   if (it.bars) return barsEl(it.bars, ctx);
   if (it.eq) { const e = h("div", "eq" + (it.small ? " small" : ""), it.eq); e.dataset.a = ""; return e; }
   if (it.table) return tableEl(it.table);
@@ -415,6 +416,84 @@ function startZg(e) {
   a.finished.then(() => { e.classList.add("out"); }).catch(() => { });
 }
 
+
+/* ---- replay of a recorded episode: the video plays in real time, the paper's plots draw beneath the playhead */
+const RPC = { mabel: "#FF9500", milo: "#0ABAB5", pay: "#7C5AA6", rot: "#3A9A94", grey: "#9A958C", p0: "#2F8F5B", pp: "#B4433A", line: "#E7E1D7" };
+function rpEl(r, ctx) {
+  const e = h("div", "rp rp-" + r.view); e.dataset.k = "rp:" + r.view; e.dataset.a = "";
+  const box = h("div", "box rpv");
+  const v = document.createElement(ctx.thumb ? "img" : "video");
+  if (!ctx.thumb) { v.muted = true; v.playsInline = true; v.loop = true; v.preload = "auto"; v.dataset.src = r.v; if (r.p) v.dataset.poster = r.p; }
+  else if (r.p) v.dataset.src = r.p;
+  box.append(v); if (r.cap) box.append(h("div", "rpcap", md(r.cap)));
+  const side = h("div", "rps"); e.append(box, side);
+  const S = r.sig.sig, N = S.t.length, T = S.t[N - 1];
+  const NS = "http://www.w3.org/2000/svg", mk = (t, a, p) => { const x = document.createElementNS(NS, t); for (const k in a) x.setAttribute(k, a[k]); if (p) p.append(x); return x; };
+  const plots = [], live = [];
+  // a time plot: series [[key, colour, dash]], y range, label; future drawn faint, past solid (clip follows the playhead)
+  const plot = (title, series, y0, y1, unit, hline) => {
+    const wrap = h("div", "rpplot", `<div class="rpt">${title}</div>`), W = 600, H = 120;
+    const svg = mk("svg", { viewBox: `0 0 ${W} ${H + 16}`, preserveAspectRatio: "none" }); wrap.append(svg);
+    const id = "c" + Math.random().toString(36).slice(2);
+    const cp = mk("clipPath", { id }, mk("defs", {}, svg)), cr = mk("rect", { x: 0, y: -10, width: 0, height: H + 30 }, cp);
+    (r.sig.phases || []).forEach(([a, b], k) => k % 2 === 0 && mk("rect", { x: a / T * W, y: 0, width: (b - a) / T * W, height: H, fill: "#F3EFE8" }, svg));
+    if (hline != null) mk("line", { x1: 0, x2: W, y1: H - (hline - y0) / (y1 - y0) * H, y2: H - (hline - y0) / (y1 - y0) * H, stroke: RPC.grey, "stroke-dasharray": "2 4", "stroke-width": 1.2, "vector-effect": "non-scaling-stroke" }, svg);
+    const past = mk("g", { "clip-path": `url(#${id})` }, null);
+    series.forEach(([k, c, dash]) => {
+      let d = ""; for (let i = 0; i < N; i += 1) { const x = S.t[i] / T * W, y = H - (Math.max(y0, Math.min(y1, S[k][i])) - y0) / (y1 - y0) * H; d += (i ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); }
+      mk("path", { d, fill: "none", stroke: c, "stroke-width": 2, opacity: .18, "stroke-dasharray": dash || "", "vector-effect": "non-scaling-stroke" }, svg);
+      mk("path", { d, fill: "none", stroke: c, "stroke-width": 2.4, "stroke-dasharray": dash || "", "vector-effect": "non-scaling-stroke" }, past);
+    });
+    svg.append(past);
+    const ph = mk("line", { y1: 0, y2: H, stroke: "#1D1D1F", "stroke-width": 1.5, "vector-effect": "non-scaling-stroke" }, svg);
+    const ax = h("div", "rpax", `<span>${y0}</span><span>${unit}</span><span>${y1}</span>`); wrap.append(ax);
+    plots.push(t => { const x = t / T * W; cr.setAttribute("width", x); ph.setAttribute("x1", x); ph.setAttribute("x2", x); });
+    return wrap;
+  };
+  const legend = items => h("div", "rpleg", items.map(([c, l, dash]) => `<span><i style="background:${dash ? `repeating-linear-gradient(90deg,${c} 0 4px,transparent 4px 7px)` : c}"></i>${l}</span>`).join(""));
+  const FING = [["f_ml", RPC.mabel], ["f_mr", RPC.mabel, "5 4"], ["f_il", RPC.milo], ["f_ir", RPC.milo, "5 4"]];
+  const LEG4 = [[RPC.mabel, "MABEL L"], [RPC.mabel, "MABEL R", 1], [RPC.milo, "MILO L"], [RPC.milo, "MILO R", 1], [RPC.grey, "bar radius", 1]];
+  if (r.view === "program") {
+    const rows = h("div", "rprows");
+    const row = (lab, thr) => { const x = h("div", "rprow", `<span class="k">${lab}</span><b>–</b><span class="th">${thr}</span><i></i>`); rows.append(x); return x; };
+    const rd = row("<i>d</i>", "&lt; 15 mm"), rw = row("|<i>w</i> − 2<i>ρ</i>|", "&lt; 10 mm");
+    const eta = h("div", "rpeta"), ph = h("div", "rpph", ["grasp", "lift", "carry", "regrasp"].map(x => `<span data-p="${x}">${x}</span>`).join(""));
+    side.append(rows, eta, ph, plot("Fingers (mm)", FING, 18, 50, "mm", r.sig.bar_radius_mm), legend(LEG4));
+    live.push(i => {
+      const d = S.d[i], w = S.w_err[i];
+      $("b", rd).textContent = d.toFixed(1) + " mm"; rd.classList.toggle("ok", d < 15);
+      $("b", rw).textContent = w.toFixed(1) + " mm"; rw.classList.toggle("ok", w < 10);
+      eta.innerHTML = `<i>η</i> = ${S.eta[i]}`; eta.classList.toggle("on", !!S.eta[i]);
+      const p = S.eta[i] ? S.phase[i] : "grasp"; $$("span", ph).forEach(x => x.classList.toggle("on", x.dataset.p === p));
+    });
+  } else if (r.view === "lift") {
+    side.append(plot("Tracking error", [["epos", RPC.pay], ["erot", RPC.rot, "5 4"]], 0, 29, "mm · deg", null), legend([[RPC.pay, "position (mm)"], [RPC.rot, "orientation (deg)", 1]]),
+      plot("Fingers", FING, 18, 50, "mm", r.sig.bar_radius_mm), legend(LEG4.slice(0, 4)),
+      plot("Height", [["rise_ref", RPC.grey, "4 4"], ["rise", RPC.pay], ["lift", RPC.mabel]], -95, 200, "mm", 0), legend([[RPC.grey, "reference", 1], [RPC.pay, "payload"], [RPC.mabel, "MABEL lift column"]]));
+  } else if (r.view === "reward") {
+    const terms = [["r_pose", "Gripper pose", 2], ["r_jaw", "Bar in jaw", 1], ["r_slip", "Slip", 1], ["r_pay", "Payload pose", 4.5]];
+    const tb = h("div", "rpterms");
+    const bars = terms.map(([k, l, mx]) => { const x = h("div", "rpterm" + (k === "r_pay" ? " gated" : ""), `<span>${l}</span><em><u></u></em><b></b>`); tb.append(x); return [k, mx, x]; });
+    const tot = h("div", "rptot");
+    side.append(tb, tot, plot("Reward from these terms", [["r_total", "#1D1D1F"]], -1, 8, "r", 0),
+      h("div", "rpnote", "Recorded state only. Force terms (firm grasp, grip force, slack, bad contact) were not logged."));
+    live.push(i => {
+      bars.forEach(([k, mx, x]) => { const val = S[k][i]; $("u", x).style.width = Math.min(100, Math.abs(val) / mx * 100) + "%"; x.classList.toggle("neg", val < 0);
+        $("b", x).textContent = (val >= 0 ? "+" : "−") + Math.abs(val).toFixed(2); x.classList.toggle("off", k === "r_pay" && !(S.eta[i] && S.phase[i] !== "grasp")); });
+      tot.innerHTML = `<i>r</i> = ${S.r_total[i] >= 0 ? "+" : "−"}${Math.abs(S.r_total[i]).toFixed(2)} <span>${S.eta[i] ? S.phase[i] : "grasp"}</span>`;
+    });
+  }
+  e._rp = { v, plots, live, dt: r.sig.dt, N, T };
+  return e;
+}
+function startRp(e) {
+  const { v, plots, live, dt, N, T } = e._rp; let raf = 0, alive = true;
+  const f = () => { if (!alive) return; const t = Math.min(T, v.currentTime || 0), i = Math.min(N - 1, Math.round(t / dt)); plots.forEach(p => p(t)); live.forEach(l => l(i)); raf = requestAnimationFrame(f); };
+  if (v.tagName === "VIDEO") { const go = () => { v.currentTime = 0; v.play().catch(() => { }); }; if (v.src) go(); else v.addEventListener("loadeddata", go, { once: true }); f(); }
+  else { plots.forEach(p => p(T * 0.45)); live.forEach(l => l(Math.round(N * 0.45))); }
+  e._stopRp = () => { alive = false; cancelAnimationFrame(raf); };
+}
+
 /* ---- bars that grow in, numbers that count up */
 function barsEl(b, ctx) {
   const e = h("div", "bars"); e.dataset.k = "bars:" + (b.id || ""); e.dataset.a = "";
@@ -636,7 +715,7 @@ function markStrip(center) {
 function thumbFrame(j) {
   const tw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--thw")) || 176;
   const c = h("div", "canvas"); c.style.width = W + "px"; c.style.height = H + "px"; c.style.transform = `scale(${tw / W})`;
-  c.append(renderSlide(sl(j), { thumb: true })); hydrate(c); $$(".anim", c).forEach(startAnim); $$(".bars", c).forEach(b => b.classList.add("go", "now")); return c;
+  c.append(renderSlide(sl(j), { thumb: true })); hydrate(c); $$(".anim", c).forEach(startAnim); $$(".rp", c).forEach(startRp); $$(".bars", c).forEach(b => b.classList.add("go", "now")); return c;
 }
 
 /* the current topic's chevron: its slides */
@@ -678,6 +757,7 @@ function leave(el) {
   el._active = false;
   el._ctl?.stop?.();
   $$(".anim", el).forEach(a => a._stop && a._stop());
+  $$(".rp", el).forEach(a => a._stopRp && a._stopRp());
   $$("video", el).forEach(v => v.pause());
   $$(".m3", el).forEach(m => m._stop && m._stop());
 }
@@ -689,6 +769,7 @@ function enter(el) {
   $$(".dia", el).forEach(d => { d._layout(); setTimeout(d._layout, 700); });
   $$(".anim", el).forEach(startAnim);
   $$(".zg", el).forEach(startZg);
+  $$(".rp", el).forEach(startRp);
   $$(".bars", el).forEach(b => { b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); });
   el._ctl = null;
   const t = $$(".media", el).find(m => m._tl);

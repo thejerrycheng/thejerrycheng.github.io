@@ -334,37 +334,22 @@
   };
 
   /* ---------------------------------------------------------------- domain randomization: a new world every beat */
-  ANIM.dr = (host) => {
-    const W = 1456, H = 560, svg = root(host, W, H);
-    const V = S("g", {}, svg);
-    S("rect", { x: 0, y: 0, width: 560, height: 520, rx: 26, fill: "#fff" }, V);
-    S("line", { x1: 30, x2: 530, y1: 450, y2: 450, stroke: C.line, "stroke-width": 3 }, V);
-    const body = S("rect", { rx: 8, fill: C.objL, stroke: C.obj, "stroke-width": 3 }, V), barL = S("circle", { r: 9, fill: "#6F5A99" }, V), barR = S("circle", { r: 9, fill: "#6F5A99" }, V);
-    const kg = T(V, 280, 60, "", { "font-size": 30, "font-weight": 700, "text-anchor": "middle" });
+  ANIM.dr = (host) => {                    // the ranges of Table III, one fresh sample every beat (the objects beside it are real)
+    const svg = root(host, 860, 540);
     const Rg = [["Length", 0.5, 1.6, "m"], ["Height", 0.25, 0.9, "m"], ["Bar height", 0.43, 1.40, "m"], ["Mass", 1, 8, "kg"],
       ["Friction · bar", 0.3, 1.2, ""], ["Friction · pad", 0.5, 1.4, ""], ["Arm gains", 0.85, 1.15, "× kp"], ["Start offset", 0.05, 0.5, "m back"], ["Push", 100, 250, "N"]];
-    const rows = Rg.map(([l, a, b, u], i) => { const y = 30 + i * 56, g = S("g", { transform: `translate(640,${y})` }, svg);
-      T(g, 0, 20, l, { "font-size": 19, "font-weight": 600 }); S("rect", { x: 210, y: 8, width: 420, height: 10, rx: 5, fill: C.line }, g);
-      T(g, 210, 44, `${a}`, { "font-size": 13, fill: C.grey }); T(g, 630, 44, `${b} ${u}`, { "font-size": 13, fill: C.grey, "text-anchor": "end" });
-      const k = S("circle", { cy: 13, r: 10, fill: C.accent }, g), v = T(g, 660, 20, "", { "font-size": 18, "font-weight": 600, "font-variant-numeric": "tabular-nums" });
+    const rows = Rg.map(([l, a, b, u], i) => { const y = 20 + i * 58, g = S("g", { transform: `translate(0,${y})` }, svg);
+      T(g, 0, 20, l, { "font-size": 20, "font-weight": 600 }); S("rect", { x: 200, y: 8, width: 500, height: 10, rx: 5, fill: C.line }, g);
+      T(g, 200, 44, `${a}`, { "font-size": 13, fill: C.grey }); T(g, 700, 44, `${b} ${u}`, { "font-size": 13, fill: C.grey, "text-anchor": "end" });
+      const k = S("circle", { cy: 13, r: 11, fill: C.accent }, g), v = T(g, 730, 21, "", { "font-size": 19, "font-weight": 600, "font-variant-numeric": "tabular-nums" });
       return { a, b, u, k, v, cur: (a + b) / 2, to: (a + b) / 2 }; });
     let beat = -1;
-    const draw = () => {
-      const L = rows[0].cur, Hh = rows[1].cur, bh = rows[2].cur, m = rows[3].cur, s = 230;
-      const w = L * s, h = Hh * s, x = 280 - w / 2, y = 450 - h;
-      body.setAttribute("x", x); body.setAttribute("y", y); body.setAttribute("width", w); body.setAttribute("height", h);
-      const by = 450 - Math.min(bh, Hh + 0.3) * s * 0.75;
-      barL.setAttribute("cx", x - 8); barL.setAttribute("cy", Math.max(by, y + 10)); barR.setAttribute("cx", x + w + 8); barR.setAttribute("cy", Math.max(by, y + 10));
-      kg.textContent = `${m.toFixed(1)} kg`;
-    };
     const stop = run(t => {
       const b = Math.floor(t / 1.3);
       if (b !== beat) { beat = b; rows.forEach(r => { r.from = r.cur; r.to = r.a + Math.random() * (r.b - r.a); }); }
       const u = seg(t - beat * 1.3, 0, 0.6);
-      rows.forEach(r => { r.cur = lerp(r.from ?? r.cur, r.to, u);
-        r.k.setAttribute("cx", 210 + 420 * (r.cur - r.a) / (r.b - r.a));
+      rows.forEach(r => { r.cur = lerp(r.from ?? r.cur, r.to, u); r.k.setAttribute("cx", 200 + 500 * (r.cur - r.a) / (r.b - r.a));
         r.v.textContent = r.b >= 10 ? r.cur.toFixed(0) : r.cur.toFixed(2); });
-      draw();
     });
     return { stop };
   };
