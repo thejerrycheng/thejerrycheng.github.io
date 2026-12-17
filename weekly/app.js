@@ -119,7 +119,8 @@ function item(it, ctx) {
   if (it.m3) return m3El(it, ctx);
   if (it.big) { const e = h("div", "big", md(it.big)); e.dataset.a = ""; return e; }
   if (it.toc) { const e = h("div", "toc"); it.toc.forEach(([n, t, x], i) => { const r = h("div", "tocr", `<span class="tn">${esc(n)}</span><span class="tt">${md(t)}</span><span class="tx">${md(x)}</span>`); r.style.animationDelay = (0.1 + i * 0.07) + "s"; e.append(r); }); e.dataset.a = ""; return e; }
-  if (it.chips) { const e = h("div", "chips"); it.chips.forEach(c => e.append(h("span", "pill", md(c)))); e.dataset.a = ""; return e; }
+  if (it.lead) { const e = h("div", "lead", md(it.lead)); e.dataset.a = ""; return e; }
+  if (it.chips) { const e = h("div", "chips"); it.chips.forEach(c => e.append(h("span", "pill", md(c).replace(/\s\[([\d,]+)\]$/, ' <span class="cn">[$1]</span>')))); e.dataset.a = ""; return e; }
   if (it.stats) {
     const e = h("div", "stats" + (it.h ? " h" : ""));
     it.stats.forEach(s => { const d = h("div", "stat" + (it.sm ? " sm" : ""), `<div class="v">${md(s.v)}</div><div class="l">${md(s.l)}</div>`); d.dataset.a = ""; d.dataset.k = "st:" + s.l; e.append(d); });
@@ -885,6 +886,7 @@ function go(i, opt = {}) {
   canvas.insertBefore(el, chrome);
   updateChrome(i);
   canvas.classList.toggle("hasrefs", !!(s.refs && s.refs.length));
+  document.body.classList.toggle("hasrefs", !!(s.refs && s.refs.length));
   location.replace("#/" + wk(i).id + "/" + (FLAT[i].i + 1));
   $("#notes").innerHTML = s.notes ? md(s.notes).replace(/\n/g, "<br>") : "<span style='opacity:.5'>No notes.</span>";
   curEl = el;
