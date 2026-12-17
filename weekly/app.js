@@ -232,12 +232,13 @@ function tableEl(t) {
   const tr = h("tr"); t.cols.forEach(c => tr.append(h("th", "", md(c)))); const th = h("thead"); th.append(tr); tb.append(th);
   const body = h("tbody");
   t.rows.forEach(r => {
-    const row = h("tr", r.ours ? "ours" : ""); row.dataset.a = "";
+    const row = h("tr", (r.ours ? "ours" : "") + (r.cls ? " " + r.cls : "")); row.dataset.a = "";
     const rn = plain(typeof r.c[0] === "string" ? r.c[0] : ""); row.dataset.row = rn;
     r.c.forEach((c, k) => {
       let html;
       if (c === 1 || c === true) html = '<span class="y">✓</span>';
       else if (c === 0 || c === false) html = '<span class="n">—</span>';
+      else if (c && typeof c === "object" && c.pill) html = `<span class="pill wk ${esc(c.c || "")}">${esc(c.pill)}</span>`;
       else html = md(c);
       if (k === 0 && r.cat) html = `<span class="cat" style="background:${r.cat}"></span>` + html + (r.ref ? `<span class="ref">[${r.ref}]</span>` : "");
       row.append(h("td", "", html));
