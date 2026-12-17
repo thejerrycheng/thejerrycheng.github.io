@@ -637,3 +637,10 @@ body.hasrefs #hint{display:none}
 .tb.left td:first-child{font-weight:600;width:36%}
 .tb.left td:nth-child(2){color:var(--soft)}
 .tocr{grid-template-columns:150px 300px 1fr!important}
+/* waiting for the presenter: a quiet cue under the steps */
+.agnext{position:absolute;right:0;bottom:0;font-size:13px;font-weight:600;color:var(--grey);opacity:0;transition:opacity .4s;cursor:pointer;pointer-events:none;display:flex;gap:6px;align-items:center}
+.agnext span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(60,40,10,.12);color:var(--accent);animation:nudge 1.6s ease-in-out infinite}
+.ag.wait:not(.done) .agnext{opacity:1;pointer-events:auto}
+.ag.done .agnext{display:none}
+@keyframes nudge{0%,100%{transform:none}50%{transform:translateX(3px)}}
+.agside.saying > .agnext{opacity:1!important}

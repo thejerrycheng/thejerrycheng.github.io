@@ -291,7 +291,8 @@ function agEl(a, ctx) {
   const stage = h("div", "agstage", `<div class="steps">${[["say", "Said"], ["s2", "Understood"], ["s1", "Planned"], ["s0", "Moving"]].map(([k, l], i) =>
     `<span data-s="${k}"><b>${i + 1}</b>${l}</span>`).join("<i></i>")}</div><div class="now"><span class="pill"></span><div class="tx"></div></div>`);
   const lv = h("div", "aglv", `<span>Level ${a.lv}</span><b>${esc(AG_LV[a.lv - 1] || "")}</b>`);
-  side.append(lad, stage, q, lv);
+  const nx = h("div", "agnext", "<span>→</span> next step"); nx.onclick = ev => { ev.stopPropagation(); e._agc && e._agc.next(); };
+  side.append(lad, stage, q, lv, nx);
   if (a.key) side.append(h("div", "agkey", md(a.key)));
   if (a.stats) { const st = h("div", "agstats"); a.stats.forEach(([n, l]) => st.append(h("div", "", `<b>${esc(n)}</b><span>${esc(l)}</span>`))); side.append(st); }
   const ln = h("div", "lanes"), ov = h("div", "agov"), ph = h("div", "agph");
@@ -408,7 +409,7 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
     const el = h("div", "agsay", s.d.innerHTML); side.append(el); side.classList.add("saying");
     say = { el, d: s.d };
   };
-  const resume = () => { clearTimeout(timer); waiting = false; land(false); if (alive) v.play().catch(() => { }); };
+  const resume = () => { clearTimeout(timer); waiting = false; e.classList.remove("wait"); land(false); if (alive) v.play().catch(() => { }); };
   const loop = () => {
     if (!alive) return;
     // never draw past a step that has not been told yet
@@ -416,15 +417,15 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
     draw(Math.min(st, cap)); ph.classList.toggle("end", v.ended); e.classList.toggle("done", v.ended);
     while (!waiting && k < stops.length && (v.currentTime >= stops[k].vt || v.ended) && (!v.paused || v.ended)) {
       const s = stops[k++];
-      if (s.s === "say") { v.pause(); waiting = true; callout(s); showSay(s); timer = setTimeout(resume, s.hold); break; }
-      if (!s.hold) { callout(s); continue; }                           // System 0 runs: say so, keep playing
-      v.pause(); waiting = true; callout(s); timer = setTimeout(resume, s.hold); break;
+      // every step waits for the presenter: → (or a click) moves on. Driving to the handles is told but does not stop.
+      if ((s.s === "s1" && !s.hold) || s.s === "s0") { callout(s); continue; }   // execution plays: the next command waits
+      v.pause(); waiting = true; e.classList.add("wait"); callout(s); if (s.s === "say") showSay(s); break;
     }
     raf = requestAnimationFrame(loop);
   };
   let intro = true;
-  const go0 = () => { if (!alive || !intro) return; intro = false; e.classList.remove("lvup"); v.currentTime = 0; v.play().catch(() => { }); loop(); };
-  const start = () => { e.classList.add("lvup"); draw(T0 - 1); timer = setTimeout(go0, 1700); };
+  const go0 = () => { if (!alive || !intro) return; intro = false; e.classList.remove("lvup", "wait"); v.currentTime = 0; v.play().catch(() => { }); loop(); };
+  const start = () => { e.classList.add("lvup", "wait"); draw(T0 - 1); };       // the level shows until the presenter moves on
   if (v.src) start(); else v.addEventListener("loadeddata", start, { once: true });
   return {
     next() { if (intro) { clearTimeout(timer); go0(); return true; } if (waiting) { resume(); return true; } if (!v.ended && k < stops.length) { v.currentTime = Math.max(v.currentTime, stops[k].vt - 0.05); return true; } return false; },
@@ -833,7 +834,7 @@ function enter(el) {
   const t = $$(".media", el).find(m => m._tl);
   if (t) el._ctl = timeline(t._tl);
   const g = $(".ag", el);
-  if (g && g._ag) el._ctl = agCtl(g._ag);
+  if (g && g._ag) { el._ctl = agCtl(g._ag); g._agc = el._ctl; }
 }
 
 function timeline({ t, v, co, bar, tlb }) {
