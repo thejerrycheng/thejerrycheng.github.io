@@ -749,7 +749,9 @@ function updateChrome(i) {
       closeWkMenu(); const j = ww.slides.findIndex(x => x.s === name); if (j >= 0) go(weekStart(wi) + j); }; o.append(b); });
     o.append(h("span", "grow"), h("span", "dots"));
     const pn = h("button", "pageno"); pn.onclick = ev => { ev.stopPropagation(); toggleStrip(); };
-    chrome.append(o, pn, h("div", "footl"), h("div", "progress"));
+    const home = h("button", "footl"); home.title = "Back to the first slide";
+    home.onclick = ev => { ev.stopPropagation(); closeWkMenu(); closeDotPanel(true); go(weekStart(FLAT[POS].w)); };
+    chrome.append(o, pn, home, h("div", "progress"));
   }
   const si = w.sections.indexOf(s.s);
   $$(".sec", o).forEach((b, j) => { b.classList.toggle("on", j === si); b.classList.toggle("done", j < si); });
@@ -758,8 +760,14 @@ function updateChrome(i) {
   const same = w.slides.map((x, j) => [x, j]).filter(([x]) => x.s === s.s);
   const dots = $(".dots", o), sig = w.id + "|" + s.s + "|" + same.length;
   if (dots.dataset.sig !== sig) {                       // a new section: new dots, faded in
-    dots.dataset.sig = sig; dots.innerHTML = "";
-    if (same.length > 1) same.forEach(([, j]) => { const d = h("i"); d.dataset.j = j; d.onclick = ev => { ev.stopPropagation(); go(weekStart(FLAT[POS].w) + j); }; dots.append(d); });
+    dots.dataset.sig = sig; dots.innerHTML = ""; dots.classList.remove("open");
+    if (same.length > 1) same.forEach(([, j]) => { const d = h("i"); d.dataset.j = j; d.onclick = ev => { ev.stopPropagation(); closeDotPanel(true); go(weekStart(FLAT[POS].w) + j); }; dots.append(d); });
+    if (!dots._wired) {                                  // hover (or tap) the dots: they open into this section's slides
+      dots._wired = 1;
+      dots.onmouseenter = () => { clearTimeout(dots._t); dots._t = setTimeout(() => openDotPanel(dots), 140); };
+      dots.onmouseleave = () => { clearTimeout(dots._t); dots._t = setTimeout(() => closeDotPanel(), 260); };
+      dots.onclick = ev => { ev.stopPropagation(); if ($(".dotpanel", dots)) closeDotPanel(true); else openDotPanel(dots); };
+    }
     dots.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,.8,.2,1)" });
   }
   $$("i", dots).forEach(d => { const j = +d.dataset.j; d.classList.toggle("on", j === k); d.classList.toggle("seen", j < k); });
@@ -823,6 +831,40 @@ function thumbFrame(j) {
   const tw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--thw")) || 176;
   const c = h("div", "canvas"); c.style.width = W + "px"; c.style.height = H + "px"; c.style.transform = `scale(${tw / W})`;
   c.append(renderSlide(sl(j), { thumb: true })); hydrate(c); $$(".anim", c).forEach(startAnim); $$(".rp", c).forEach(startRp); $$(".bars", c).forEach(b => b.classList.add("go", "now")); return c;
+}
+
+/* the page dots, opened: a lean panel of this section's slides, grown out of the dot pill */
+const DTW = 132;                                           // thumbnail width in the panel
+function openDotPanel(dots) {
+  if ($(".dotpanel", dots) || !dots.children.length) return;
+  const wi = FLAT[POS].w, w = DATA.weeks[wi], s = sl(POS), b = weekStart(wi);
+  const p = h("div", "dotpanel"); p.onclick = ev => ev.stopPropagation();
+  const list = h("div", "dplist"); p.append(list);
+  w.slides.forEach((x, j) => {
+    if (x.s !== s.s) return;
+    const r = h("button", "dprow" + (b + j === POS ? " cur" : ""));
+    const th = h("div", "dpth"); th.style.height = (DTW * H / W) + "px";
+    r.append(th, h("div", "dptx", `<span>${esc(plain(x.t))}</span><small>${j + 1}</small>`));
+    r.onclick = ev => { ev.stopPropagation(); closeDotPanel(true); go(b + j); };
+    list.append(r);
+    requestAnimationFrame(() => { const c = thumbFrame(b + j); c.style.transform = `scale(${DTW / W})`; th.append(c); });
+  });
+  dots.append(p);
+  const pw = p.offsetWidth, ph = p.offsetHeight, dw = dots.offsetWidth, dh = dots.offsetHeight;
+  // morph: the panel starts as exactly the dot pill, then opens down and left
+  p.animate([{ clipPath: `inset(0 0 ${ph - dh}px ${pw - dw}px round ${dh / 2}px)`, opacity: .6 },
+             { clipPath: `inset(0 0 0 0 round 20px)`, opacity: 1 }], { duration: 380, easing: "cubic-bezier(.32,.9,.3,1)" });
+  list.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 90, easing: "ease-out", fill: "backwards" });
+  const cur = $(".dprow.cur", list); if (cur) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2 + cur.offsetHeight / 2);
+  dots.classList.add("open");
+}
+function closeDotPanel(now) {
+  const p = $(".outline .dots .dotpanel"); if (!p) return;
+  const dots = p.parentElement; dots.classList.remove("open");
+  if (now) { p.remove(); return; }
+  const pw = p.offsetWidth, ph = p.offsetHeight, dw = dots.offsetWidth, dh = 38;
+  p.animate([{ clipPath: `inset(0 0 0 0 round 20px)`, opacity: 1 }, { clipPath: `inset(0 0 ${ph - dh}px ${pw - dw}px round ${dh / 2}px)`, opacity: 0 }],
+    { duration: 220, easing: "cubic-bezier(.4,0,.6,1)" }).onfinish = () => p.remove();
 }
 
 /* the current topic's chevron: its slides */
