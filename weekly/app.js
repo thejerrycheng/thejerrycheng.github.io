@@ -440,11 +440,27 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
     }
     raf = requestAnimationFrame(loop);
   };
-  let intro = true;
-  const go0 = () => { if (!alive || !intro) return; intro = false; e.classList.remove("lvup", "wait"); v.currentTime = 0; v.play().catch(() => { }); loop(); };
+  let intro = true, looping = false;
+  const go0 = () => { if (!alive || !intro) return; intro = false; e.classList.remove("lvup", "wait"); v.currentTime = 0; v.play().catch(() => { }); if (!looping) { looping = true; loop(); } };
   const start = () => { e.classList.add("lvup", "wait"); draw(T0 - 1); };       // the level shows until the presenter moves on
   if (v.src) start(); else v.addEventListener("loadeddata", start, { once: true });
+  const pauses = s => !((s.s === "s1" && !s.hold) || s.s === "s0");
+  const back = () => {                                  // one step back: the previous stop that waits, re-told exactly as going forward
+    const at = waiting ? k - 1 : k - 1;
+    let p = at - 1; while (p >= 0 && !pauses(stops[p])) p--;
+    clearTimeout(timer); land(true); e.classList.remove("done"); v.pause();
+    if (p < 0) {                                        // back to the level card
+      k = 0; waiting = false; intro = true; v.currentTime = 0;
+      qs.forEach(d => { d._landed = d.classList.contains("r"); }); stage.classList.remove("on");
+      $$(".steps span", stage).forEach(x => x.classList.remove("on", "done")); $(".pill", stage).textContent = ""; $(".tx", stage).textContent = "";
+      e.classList.add("lvup", "wait"); draw(T0 - 1); return;
+    }
+    const st = stops[p]; k = p + 1; waiting = true; e.classList.add("wait");
+    qs.forEach(d => { if (!d.classList.contains("r") && +d.dataset.t >= st.t - 1e-3) d._landed = false; });
+    v.currentTime = Math.max(0, st.vt); callout(st); if (st.s === "say") showSay(st);
+  };
   return {
+    prev() { if (intro) return false; back(); return true; },
     next() { if (intro) { clearTimeout(timer); go0(); return true; } if (waiting) { resume(); return true; } if (!v.ended && k < stops.length) { v.currentTime = Math.max(v.currentTime, stops[k].vt - 0.05); return true; } return false; },
     stop() { alive = false; clearTimeout(timer); clearTimeout(ctimer); cancelAnimationFrame(raf); land(true); }
   };
@@ -479,7 +495,8 @@ function anatEl(a, ctx) {
 }
 function anatCtl(e) {
   const A = e._anat; A.k = 0; A.show(0, true);
-  return { next() { if (A.k < A.steps - 1) { A.show(++A.k, true); return true; } return false; }, stop() { } };
+  return { next() { if (A.k < A.steps - 1) { A.show(++A.k, true); return true; } return false; },
+           prev() { if (A.k > 0) { A.show(--A.k, true); return true; } return false; }, stop() { } };
 }
 
 /* ---- live diagrams (anims.js) */
@@ -950,6 +967,13 @@ function timeline({ t, v, co, bar, tlb }) {
       if (waiting) { waiting = false; co.classList.remove("on"); v.play().catch(() => { }); return true; }
       if (!v.ended && !v.paused && k < marks.length) { v.currentTime = Math.max(v.currentTime, marks[k].t - 0.05); return true; }
       return false;
+    },
+    prev() {                                    // back to the previous stop; from the first, back to the start; at the start, leave
+      const at = waiting ? k - 1 : k;            // the stop we are at (or just passed)
+      const to = waiting ? at - 1 : at - 1;
+      if (to >= 0) { v.pause(); v.currentTime = marks[to].t; show(marks[to]); waiting = true; k = to + 1; return true; }
+      if (v.currentTime > 0.3 || waiting) { waiting = false; k = 0; co.classList.remove("on"); v.currentTime = 0; v.play().catch(() => { }); return true; }
+      return false;
     }
   };
 }
@@ -1091,7 +1115,7 @@ function prefetch(s) {
   walk(s.cards || s.rows);
 }
 const next = () => { if (curEl?._ctl && curEl._ctl.next()) return; go(POS + 1); };
-const prev = () => go(POS - 1);
+const prev = () => { if (curEl?._ctl?.prev && curEl._ctl.prev()) return; go(POS - 1); };   // ← undoes a step first, then leaves the slide
 
 /* ================================================================ overlays */
 function thumb(i) {
