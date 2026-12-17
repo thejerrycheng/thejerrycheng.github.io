@@ -212,7 +212,7 @@ function renderSlide(s, ctx) {
 /* ---- table */
 function tableEl(t) {
   const wrap = h("div", ""); wrap.style.cssText = "flex:1;min-height:0;overflow:hidden";
-  const tb = h("table", "tb" + (t.num ? " num" : ""));
+  const tb = h("table", "tb" + (t.num ? " num" : "") + (t.left ? " left" : ""));
   const tr = h("tr"); t.cols.forEach(c => tr.append(h("th", "", md(c)))); const th = h("thead"); th.append(tr); tb.append(th);
   const body = h("tbody");
   t.rows.forEach(r => {
@@ -287,7 +287,11 @@ function agEl(a, ctx) {
   const q = h("div", "quotes");
   [...a.lanes.person.map(p => ({ ...p, r: 0 })), ...(a.lanes.reply || []).map(p => ({ ...p, r: 1 }))].sort((x, y) => x.t - y.t)
     .forEach(p => { const d = h("div", "q" + (p.r ? " r" : ""), p.r ? esc(p.x) : `“${esc(p.x)}”`); d.dataset.t = p.t; q.append(d); });
-  side.append(lad, q);
+  // the guide: which step of the system is working now, and on what
+  const stage = h("div", "agstage", `<div class="steps">${[["say", "Said"], ["s2", "Understood"], ["s1", "Planned"], ["s0", "Moving"]].map(([k, l], i) =>
+    `<span data-s="${k}"><b>${i + 1}</b>${l}</span>`).join("<i></i>")}</div><div class="now"><span class="pill"></span><div class="tx"></div></div>`);
+  const lv = h("div", "aglv", `<span>Level ${a.lv}</span><b>${esc(AG_LV[a.lv - 1] || "")}</b>`);
+  side.append(lad, stage, q, lv);
   if (a.key) side.append(h("div", "agkey", md(a.key)));
   if (a.stats) { const st = h("div", "agstats"); a.stats.forEach(([n, l]) => st.append(h("div", "", `<b>${esc(n)}</b><span>${esc(l)}</span>`))); side.append(st); }
   const ln = h("div", "lanes"), ov = h("div", "agov"), ph = h("div", "agph");
@@ -297,32 +301,35 @@ function agEl(a, ctx) {
     const r = h("div", "lane " + k), lh = h("span", "lh", l), tr = h("div", "tr"); r.append(lh, tr); ln.append(r); track[k] = tr; heads[k] = lh; });
   a.lanes.person.forEach(p => { const m = h("i", "pm"); m.style.left = X(p.t) + "%"; track.person.append(m); els.push({ el: m, a: p.t, b: p.t }); });
   const label = (k, b) => k === "s2" ? (b.parsed ? "parser · " : `${b.lat.toFixed(1)} s · `) + b.x : b.x;
+  // labels: measured with the real font, placed only where they touch nothing (no other block, no other label, inside the track)
+  const ctx2 = (agEl._cv || (agEl._cv = document.createElement("canvas").getContext("2d")));
+  const FONT = k => k === "s2" ? '600 12px ui-monospace,"SF Mono",Menlo,monospace' : '600 12.5px -apple-system,"SF Pro Text",system-ui,sans-serif';
+  const TW = (k, t) => { ctx2.font = FONT(k); return Math.ceil(ctx2.measureText(t).width) + 2; };
+  const variants = (k, b) => k === "s2"
+    ? [(b.parsed ? "parser · " : `${b.lat.toFixed(1)} s · `) + b.x, b.x, b.parsed ? "parser" : `${b.lat.toFixed(1)} s`]
+    : [b.x, b.x.split(" · ").pop(), b.x.split(" · ")[0]].filter((x, i, A) => A.indexOf(x) === i);
   ["s2", "s1", "s0"].forEach(k => {
     const L = a.lanes[k].filter(b => b.k !== "tick"), minor = b => b.k === "drive" || b.k === "hold";
-    const W8 = t => t.length * (k === "s2" ? 7.3 : 6.9) + 12;
-    // important items first: inside if it fits, else after the block up to the next important item; minor ones only inside, if free
-    const P = L.map(b => ({ b, x0: PX(b.a), x1: Math.max(PX(b.b), PX(b.a) + 6), txt: label(k, b) }));
-    const spans = [];
-    P.filter(p => !minor(p.b)).forEach(p => {
-      const w = p.x1 - p.x0, est = W8(p.txt);
-      if (est <= w) { p.mode = "in"; spans.push([p.x0, p.x1]); return; }
-      const nx = P.filter(q => !minor(q.b) && q !== p && q.x0 > p.x0 + 1).map(q => q.x0);
-      const room = (nx.length ? Math.min(...nx) : AG_TW + 80) - p.x1 - 10;
-      if (room >= est) { p.mode = "out"; p.mw = room; }
-      else if (k === "s2" && room >= 34) { p.mode = "out"; p.mw = room; p.txt = room >= W8(p.b.x) ? p.b.x : (p.b.parsed ? "parser" : `${p.b.lat.toFixed(1)} s`); }
-      else if (k !== "s2" && room >= W8(p.b.x.split(" · ").pop())) { p.mode = "out"; p.mw = room; p.txt = p.b.x.split(" · ").pop(); }
-      else p.mode = "none";
-      if (p.mode === "out" && p.x1 + 6 + W8(p.txt) > AG_TW + 4 && p.x0 - W8(p.txt) - 6 > 0) { p.mode = "pre"; spans.push([p.x0 - W8(p.txt) - 6, p.x0]); return; }
-      if (p.mode === "out") spans.push([p.x1, p.x1 + 6 + Math.min(p.mw, W8(p.txt))]);
-    });
-    P.filter(p => minor(p.b)).forEach(p => {
-      const free = !spans.some(([u, v]) => u < p.x1 && v > p.x0) && !P.some(q => q !== p && !minor(q.b) && q.x0 >= p.x0 && q.x0 < p.x1);
-      p.mode = free && W8(p.txt) <= p.x1 - p.x0 ? "in" : "none";
+    const P = L.map(b => ({ b, x0: PX(b.a), x1: Math.max(PX(b.b), PX(b.a) + 6) }));
+    const taken = [];                                   // placed label spans
+    const GAP = 8, PAD = 9;
+    const clear = (u, v, self) => u >= 0 && v <= AG_TW && !taken.some(([p, q]) => p < v + GAP && q > u - GAP)
+      && !P.some(o => o !== self && o.x0 < v + GAP && o.x1 > u - GAP);
+    [...P.filter(p => !minor(p.b)), ...P.filter(p => minor(p.b))].forEach(p => {
+      p.mode = "none";
+      for (const t of variants(k, p.b)) {
+        const w = TW(k, t);
+        if (w + 2 * PAD <= p.x1 - p.x0 && !taken.some(([u, v]) => u < p.x1 && v > p.x0)) { p.mode = "in"; p.txt = t; taken.push([p.x0, p.x1]); break; }
+        if (minor(p.b)) continue;                       // hold / drive: inside or nothing
+        if (clear(p.x1 + 6, p.x1 + 6 + w, p)) { p.mode = "out"; p.txt = t; taken.push([p.x1 + 6, p.x1 + 6 + w]); break; }
+        if (clear(p.x0 - 6 - w, p.x0 - 6, p)) { p.mode = "pre"; p.txt = t; taken.push([p.x0 - 6 - w, p.x0 - 6]); break; }
+      }
     });
     P.forEach(p => {
       const b = p.b, d = h("div", `blk ${k} ${(b.k || "").replace(/\s/g, "")}`);
       d.style.left = X(b.a) + "%"; d.style.width = (X(b.b) - X(b.a)) + "%";
-      d.innerHTML = "<u></u>" + (p.mode === "none" ? "" : `<em class="${p.mode === "in" ? "" : p.mode}"${p.mode === "out" ? ` style="max-width:${Math.round(p.mw)}px"` : ""}>${esc(p.txt)}</em>`);
+      d.innerHTML = "<u></u>" + (p.mode === "none" ? "" : `<em class="${p.mode === "in" ? "" : p.mode}">${esc(p.txt)}</em>`);
+      d.title = label(k, b);
       track[k].append(d); els.push({ el: d, a: b.a, b: b.b, k });
     });
     a.lanes[k].filter(b => b.k === "tick").forEach(b => { const t = h("i", "tick"); t.style.left = X(b.a) + "%"; track[k].append(t); els.push({ el: t, a: b.a, b: b.a }); });
@@ -336,19 +343,30 @@ function agEl(a, ctx) {
   for (let t = 0; t <= dur + 0.01; t += stp) { const s = h("span", "", t + " s"); s.style.left = (t / dur * 100) + "%"; ax.append(s); }
   ln.append(ax);
   e.append(box, side, ln);
-  e._ag = { a, v, co, els, q, ph, heads };
+  e._ag = { a, v, co, els, q, ph, heads, stage, lv, e };
   if (ctx.thumb) els.forEach(x => x.el.classList.add("on"));
   return e;
 }
-function agCtl({ a, v, co, els, q, ph, heads }) {
+function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
   const M = a.map, f = (t, i, j) => { if (t <= M[0][i]) return M[0][j]; for (let n = 1; n < M.length; n++) if (t <= M[n][i]) { const p = M[n - 1], c = M[n], u = (t - p[i]) / ((c[i] - p[i]) || 1); return p[j] + u * (c[j] - p[j]); } return M[M.length - 1][j]; };
   const v2s = t => f(t, 0, 1), s2v = t => f(t, 1, 0), T0 = a.t0, T1 = a.t1;
-  const stops = [];
-  a.lanes.s2.forEach(b => stops.push({ t: b.b, s: "s2", x: b.x, hold: b.parsed ? 900 : 1500 }));
-  a.lanes.s1.filter(b => b.k === "blocked" || b.k === "solo").forEach(b => stops.push({ t: b.a, s: b.k === "blocked" ? "bad" : "s1", x: b.x, hold: 1500 }));
-  stops.sort((x, y) => x.t - y.t); stops.forEach(s => s.vt = s2v(s.t));
-  let k = 0, waiting = false, timer = 0, raf = 0, alive = true;
-  const qs = $$(".q", q);
+  const side = q.closest(".agside"), qs = $$(".q", q);
+  // the story of each command, in order: the person says it (big, then it settles into the transcript), System 2 reads it,
+  // System 1 plans (if a route is needed), System 0 executes. Already holding and no route: straight to System 0.
+  const stops = [], ORD = { say: 0, s2: 1, s1: 2, bad: 2, s0: 3 };
+  qs.forEach(d => { if (!d.classList.contains("r")) stops.push({ t: +d.dataset.t, s: "say", d, hold: 1500 }); });
+  a.lanes.s2.forEach(b => stops.push({ t: b.b, s: "s2", x: b.x, hold: b.parsed ? 1000 : 1600 }));
+  a.lanes.s1.filter(b => b.k !== "tick").forEach(b => stops.push({ t: b.a, s: b.k === "blocked" ? "bad" : "s1", x: b.x, hold: b.k === "drive" ? 0 : 1300 }));
+  a.lanes.s0.filter(b => !["hold"].includes(b.k)).forEach(b => stops.push({ t: b.a, s: "s0", x: b.x, hold: 0 }));
+  // a step logged a few ms before the command it answers still comes after it in the story
+  const says = stops.filter(x => x.s === "say");
+  stops.forEach(x => { if (x.s === "say") return; const p = says.filter(y => y.t >= x.t - 0.05 && y.t <= x.t + 1.0).pop(); if (p) x.t = Math.max(x.t, p.t) + ORD[x.s] * 1e-3; });
+  stops.sort((x, y) => x.t - y.t || ORD[x.s] - ORD[y.s]); stops.forEach(s => s.vt = s2v(s.t));
+  // the drawn pieces follow the same order: what answers a command never appears before it
+  els.forEach(x => { if (!x.k) return; const p = says.filter(y => y.t >= x.a - 0.05 && y.t <= x.a + 1.0).pop();
+    if (p && x.a < p.t + ORD[x.k] * 1e-3) { const d = p.t + ORD[x.k] * 1e-3 - x.a; x.a += d; if (x.b < x.a) x.b = x.a; } });
+  let k = 0, waiting = false, timer = 0, ctimer = 0, raf = 0, alive = true, say = null;
+  qs.forEach(d => { d._landed = d.classList.contains("r"); });
   const draw = st => {
     ph.style.left = ((st - T0) / (T1 - T0) * 100) + "%";
     const act = {};
@@ -358,27 +376,59 @@ function agCtl({ a, v, co, els, q, ph, heads }) {
       if (x.k && st >= x.a && st <= x.b + 0.4) act[x.k] = 1;
     }
     Object.entries(heads).forEach(([kk, el]) => el.classList.toggle("act", !!act[kk]));
-    let cur = -1; qs.forEach((d, i) => { const on = st >= +d.dataset.t; d.classList.toggle("on", on); if (on) cur = i; });
+    let cur = -1; qs.forEach((d, i) => { const on = st >= +d.dataset.t && (d._landed || st > +d.dataset.t + 3); d.classList.toggle("on", on); if (on) cur = i; });
     qs.forEach((d, i) => d.classList.toggle("cur", i === cur));
-    heads.person.classList.toggle("act", qs.some(d => !d.classList.contains("r") && Math.abs(st - d.dataset.t) < 1.2));
+    const shown = qs.filter(d => d.classList.contains("on")); shown.forEach((d, i) => d.classList.toggle("old", i < shown.length - 2));
+    heads.person.classList.toggle("act", qs.some(d => !d.classList.contains("r") && Math.abs(st - d.dataset.t) < 1.2) || !!say);
   };
   const name = { s2: "System 2", s1: "System 1", s0: "System 0", bad: "System 1" };
-  const resume = () => { clearTimeout(timer); waiting = false; co.classList.remove("on"); if (alive) v.play().catch(() => { }); };
+  const VERB = { say: "Person", s2: "System 2 · reasons", s1: "System 1 · plans", bad: "System 1 · blocked", s0: "System 0 · executes" };
+  const callout = (s) => {
+    const key = s.s === "bad" ? "s1" : s.s;
+    $$(".steps span", stage).forEach(x => { x.classList.toggle("on", x.dataset.s === key); });
+    const order = ["say", "s2", "s1", "s0"], ki = order.indexOf(key);
+    $$(".steps span", stage).forEach(x => x.classList.toggle("done", order.indexOf(x.dataset.s) < ki));
+    const pill = $(".pill", stage), tx = $(".tx", stage);
+    pill.className = "pill " + (s.s === "say" ? "pp" : s.s === "bad" ? "bad" : s.s); pill.textContent = VERB[s.s];
+    tx.className = "tx" + (s.s === "s2" ? " mono" : s.s === "say" ? " say" : "");
+    tx.textContent = s.s === "say" ? s.d.textContent : s.x;
+    stage.classList.add("on"); tx.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "ease-out" });
+  };
+  // the spoken line: big in the free space of the side column, then it flies into its place in the transcript
+  const land = (fast) => {
+    if (!say) return; const { el, d } = say; say = null; side.classList.remove("saying");
+    d._landed = true; d.classList.add("on");
+    const r0 = el.getBoundingClientRect(), r1 = d.getBoundingClientRect(), sc = r1.height / Math.max(1, r0.height);
+    if (fast || !r1.width) { el.remove(); return; }
+    d.style.opacity = 0;
+    el.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${r1.left - r0.left}px,${r1.top - r0.top}px) scale(${Math.min(1, sc)})`, opacity: 1 }],
+      { duration: 650, easing: "cubic-bezier(.4,0,.2,1)" }).finished.then(() => { d.style.opacity = ""; el.remove(); });
+  };
+  const showSay = s => {
+    const el = h("div", "agsay", s.d.innerHTML); side.append(el); side.classList.add("saying");
+    say = { el, d: s.d };
+  };
+  const resume = () => { clearTimeout(timer); waiting = false; land(false); if (alive) v.play().catch(() => { }); };
   const loop = () => {
     if (!alive) return;
-    draw(v.ended ? T1 : v2s(v.currentTime)); ph.classList.toggle("end", v.ended);
-    if (!waiting && k < stops.length && v.currentTime >= stops[k].vt && !v.paused) {
-      const s = stops[k++]; v.pause(); waiting = true;
-      co.innerHTML = `<span class="pill ${s.s === "bad" ? "bad" : s.s}">${name[s.s]}</span><span class="mono">${esc(s.x)}</span>`; co.classList.add("on");
-      timer = setTimeout(resume, s.hold);
+    // never draw past a step that has not been told yet
+    const st = v.ended ? T1 : v2s(v.currentTime), cap = k < stops.length ? stops[k].t - 2e-4 : Infinity;
+    draw(Math.min(st, cap)); ph.classList.toggle("end", v.ended); e.classList.toggle("done", v.ended);
+    while (!waiting && k < stops.length && (v.currentTime >= stops[k].vt || v.ended) && (!v.paused || v.ended)) {
+      const s = stops[k++];
+      if (s.s === "say") { v.pause(); waiting = true; callout(s); showSay(s); timer = setTimeout(resume, s.hold); break; }
+      if (!s.hold) { callout(s); continue; }                           // System 0 runs: say so, keep playing
+      v.pause(); waiting = true; callout(s); timer = setTimeout(resume, s.hold); break;
     }
     raf = requestAnimationFrame(loop);
   };
-  const start = () => { v.currentTime = 0; v.play().catch(() => { }); loop(); };
+  let intro = true;
+  const go0 = () => { if (!alive || !intro) return; intro = false; e.classList.remove("lvup"); v.currentTime = 0; v.play().catch(() => { }); loop(); };
+  const start = () => { e.classList.add("lvup"); draw(T0 - 1); timer = setTimeout(go0, 1700); };
   if (v.src) start(); else v.addEventListener("loadeddata", start, { once: true });
   return {
-    next() { if (waiting) { resume(); return true; } if (!v.ended && k < stops.length) { v.currentTime = Math.max(v.currentTime, stops[k].vt - 0.05); return true; } return false; },
-    stop() { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); }
+    next() { if (intro) { clearTimeout(timer); go0(); return true; } if (waiting) { resume(); return true; } if (!v.ended && k < stops.length) { v.currentTime = Math.max(v.currentTime, stops[k].vt - 0.05); return true; } return false; },
+    stop() { alive = false; clearTimeout(timer); clearTimeout(ctimer); cancelAnimationFrame(raf); land(true); }
   };
 }
 

@@ -539,3 +539,101 @@ kbd{font:600 14px var(--font);background:#fff;border-radius:8px;padding:3px 9px;
 .canvas.hasrefs ~ #hint,.canvas.hasrefs #hint{display:none}
 body.hasrefs #hint{display:none}
 .slide.hasrefs .take{bottom:64px!important}
+/* agent ladder: fixed proportions (Safari sized the old auto column from the video and squeezed the text) */
+.ag{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important}
+.ag .agv{position:relative;overflow:hidden;width:100%;height:auto!important;max-height:100%;aspect-ratio:16/9;align-self:start}
+.agside{overflow:hidden;justify-content:flex-start}
+.agside .ladder span{white-space:nowrap}
+.agstats{flex-wrap:nowrap}
+.agstats b{white-space:nowrap}
+/* agent timeline, polished: more air between lanes, a thin playhead that erases nothing, future work faint, labels never clipped */
+.lanes{gap:8px!important;padding-top:6px}
+.lane{height:34px!important}
+.lane .lh{font-size:15px}
+.lane .lh.act{transform:none!important}
+.agov{height:160px!important;top:6px!important}
+.cmd[data-r="p2"]{top:17px!important;height:42px!important}
+.cmd[data-r="21"]{top:59px!important;height:42px!important}
+.agph{box-shadow:none!important;width:1.5px!important;background:rgba(29,29,31,.85)!important;z-index:1}
+.agph::before{width:9px;height:9px;left:-3.75px;top:-4px}
+.blk{top:5px!important;bottom:5px!important;box-shadow:none!important;background:transparent!important}
+.blk::before{content:"";position:absolute;inset:0;border-radius:7px;background:var(--fill);opacity:.22;transition:opacity .4s}
+.blk.on::before{opacity:.32}
+.blk u{z-index:0}
+.blk em{z-index:2;max-width:none!important;overflow:visible!important}
+.blk em:not(.out):not(.pre){max-width:calc(100% - 16px)!important;overflow:hidden!important}
+.lane .tr{z-index:2}
+/* the system that is speaking: a callout pinned inside the video, never over the lanes */
+.ag .agv .callout{left:16px;bottom:16px;right:auto;max-width:calc(100% - 32px);z-index:3}
+/* the spoken line, big in the free space; the rest of the column steps back while it is said */
+.agside{position:relative}
+.agside > *{transition:opacity .35s var(--ease)}
+.agside.saying > :not(.agsay):not(.ladder){opacity:.12}
+.agsay{position:absolute;left:0;right:0;top:56px;bottom:70px;display:flex;align-items:center;font-size:40px;line-height:1.14;font-weight:650;letter-spacing:-.02em;color:var(--ink);
+  transform-origin:0 0;animation:sayin .5s var(--ease) both;pointer-events:none}
+.agsay::before{content:"";position:absolute;left:-18px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--pp)}
+@keyframes sayin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+/* transcript: lines arrive as they are said; nothing waits faintly ahead */
+.quotes .q:not(.r){max-height:0;opacity:0;overflow:hidden;transition:max-height .5s var(--ease),opacity .4s,color .45s}
+.quotes .q:not(.r).on{max-height:120px;opacity:1}
+/* ---- agent ladder, guided ---- */
+.ag .agv .callout{display:none!important}
+/* level up: the new rung fills, its name takes the column for a beat */
+.ladder span.on b{position:relative;overflow:hidden}
+.ag.lvup .ladder span.on b{animation:rung 1.3s var(--ease) both}
+@keyframes rung{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.aglv{position:absolute;left:0;right:0;top:40px;bottom:60px;display:flex;flex-direction:column;justify-content:center;gap:6px;opacity:0;pointer-events:none;transition:opacity .45s var(--ease)}
+.aglv span{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.aglv b{font-size:54px;font-weight:700;letter-spacing:-.03em;color:var(--ink);line-height:1.05}
+.ag.lvup .aglv{opacity:1}
+.ag.lvup .agside > :not(.ladder):not(.aglv){opacity:0}
+/* the four steps, and what the current one is doing */
+.agstage{display:flex;flex-direction:column;gap:12px;opacity:.35;transition:opacity .4s}
+.agstage.on{opacity:1}
+.agstage .steps{display:flex;align-items:center;gap:6px}
+.agstage .steps i{flex:1;height:1px;background:#E2DBCF;min-width:8px}
+.agstage .steps span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--faint);white-space:nowrap;transition:color .3s}
+.agstage .steps span b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:#EFE9DF;color:var(--grey);transition:all .3s}
+.agstage .steps span.done{color:var(--grey)} .agstage .steps span.done b{background:#E2DBCF;color:var(--soft)}
+.agstage .steps span.on{color:var(--ink)}
+.agstage .steps span[data-s=say].on b{background:var(--pp);color:#fff} .agstage .steps span[data-s=s2].on b{background:var(--p2);color:#fff}
+.agstage .steps span[data-s=s1].on b{background:var(--p1);color:#fff} .agstage .steps span[data-s=s0].on b{background:var(--p0);color:#fff}
+.agstage .now{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:84px;background:#fff;border-radius:18px;padding:14px 18px;box-shadow:0 0 0 1px rgba(60,40,10,.05),0 10px 30px -22px rgba(60,40,10,.3)}
+.agstage .now .pill{font-size:12.5px;padding:4px 10px}
+.agstage .now .pill:empty{display:none}
+.pill.pp{background:var(--fp);color:#8E2F28}
+.agstage .tx{font-size:21px;line-height:1.3;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.agstage .tx.mono{font:600 18px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:#24527D}
+.agstage .tx.say::before{content:"“"} .agstage .tx.say::after{content:"”"}
+/* transcript: smaller, only the last lines */
+.quotes .q:not(.r){font-size:19px!important}
+.quotes .q.r.on{font-size:15px}
+/* the point and the numbers wait for the end */
+.ag:not(.all) .agkey,.ag:not(.all) .agstats{opacity:0;transform:translateY(8px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+.ag.done .agkey,.ag.done .agstats{opacity:1;transform:none}
+/* the timeline draws itself as the video runs: nothing ahead of the playhead */
+.ag:not(.all) .blk:not(.on),.ag:not(.all) .pm:not(.on),.ag:not(.all) .tick:not(.on){opacity:0!important}
+.ag .blk,.ag .pm{transition:opacity .35s var(--ease)}
+.quotes .q.old{display:none}
+
+.agside.saying > :not(.agsay):not(.ladder){opacity:0!important}
+.ag:not(.lvup) .aglv{opacity:0!important}
+.agstage .tx.say::before,.agstage .tx.say::after{content:none}
+/* ---- one type scale for every slide ----
+   statement 28 / 600 · points 24 / 500 · secondary 20 grey · numbers 44 · labels 13–15 */
+.card .head{font-size:24px!important}
+.pts{font-size:24px!important;gap:14px!important;font-weight:500!important;letter-spacing:-.005em!important}
+.pts li::before{margin-top:12px!important}
+.pts.small{font-size:20px!important}
+.card.mid .pts{font-size:24px!important;font-weight:500!important}
+.card.mid .txt,.lead,.tocr .tt{font-size:28px!important;line-height:1.22!important;font-weight:600!important;letter-spacing:-.015em!important;color:var(--ink)!important}
+.txt,.tocr .tx{font-size:20px!important}
+.card.mid .big,.big{font-size:44px!important}
+.agstage .tx{font-size:20px!important}
+.agstage .tx.say{font-size:22px!important}
+.quotes .q:not(.r){font-size:20px!important}
+.tb.left td,.tb.left th{text-align:left}
+.tb.left td{font-size:19px;padding:8px 12px}
+.tb.left td:first-child{font-weight:600;width:36%}
+.tb.left td:nth-child(2){color:var(--soft)}
+.tocr{grid-template-columns:150px 300px 1fr!important}
