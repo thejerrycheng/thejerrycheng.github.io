@@ -49,7 +49,7 @@ const Crypto = (() => {
     },
     lock() { KEY = null; localStorage.removeItem(STORE); },
     async bytes(name) {
-      const r = await fetch("d/" + name + ".enc");
+      const r = await fetch("d/" + name + ".enc", name === "index.json" ? { cache: "no-store" } : {});   // media names are content hashes; the index is not, so never take it from cache
       if (!r.ok) throw new Error(name + " " + r.status);
       return open(await r.arrayBuffer());
     }
@@ -1028,18 +1028,21 @@ function unspot(root) { $$(".tb.spot", root).forEach(t => t.classList.remove("sp
 /* returns true when it handled the transition */
 function zoomTransition(old, ps, el, s) {
   if (!old || !ps) return false;
+  const tok = ZTOK, live = () => tok === ZTOK && el.isConnected;   // a newer press cancels the rest of this chain
   const tableOf = x => x.zid, detail = x => x.zoom;
   // table -> detail: light the row, hold so it reads, then dive into it slowly
   if (tableOf(ps) && detail(s) && s.zoom.t === ps.zid) {
     const r = rowEl(old, s.zoom.row); if (!r) return false;
     el.style.opacity = 0;
-    spot(r).then(() => { if (el.isConnected) { el.style.opacity = ""; zoomIn(old, zr(r), el, ZIN); } });
+    spot(r).then(() => { if (live()) { el.style.opacity = ""; zoomIn(old, zr(r), el, ZIN); } });
+    transUntil = performance.now() + SPOT_HOLD + ZIN;
     return true;
   }
   // detail -> its table: pull back out, then light the row we came from
   if (detail(ps) && tableOf(s) && ps.zoom.t === s.zid) {
     const r = rowEl(el, ps.zoom.row); if (!r) return false;
-    zoomOut(old, zr(r), el, ZOUT).then(() => { r.classList.add("lit"); r.closest(".tb").classList.add("spot"); setTimeout(() => unspot(el), 1100); });
+    zoomOut(old, zr(r), el, ZOUT).then(() => { if (!live()) return; r.classList.add("lit"); r.closest(".tb").classList.add("spot"); setTimeout(() => unspot(el), 1100); });
+    transUntil = performance.now() + ZOUT;
     return true;
   }
   // detail -> detail of the same table: out to the table, light the next row, then into it
@@ -1048,16 +1051,29 @@ function zoomTransition(old, ps, el, s) {
     const ghost = renderSlide(sl(tj), { thumb: true }); ghost.style.pointerEvents = "none"; canvas.insertBefore(ghost, el);
     const a = rowEl(ghost, ps.zoom.row), b = rowEl(ghost, s.zoom.row); if (!a || !b) { ghost.remove(); return false; }
     el.style.opacity = 0;
-    zoomOut(old, zr(a), ghost, ZOUT).then(() => spot(b, 750))
-      .then(() => { el.style.opacity = ""; return zoomIn(ghost, zr(b), el, ZIN); }).then(() => ghost.remove());
+    ghost.classList.add("zghost");
+    zoomOut(old, zr(a), ghost, ZOUT).then(() => live() && spot(b, 750))
+      .then(() => { if (!live()) return; el.style.opacity = ""; return zoomIn(ghost, zr(b), el, ZIN); }).then(() => ghost.remove());
+    transUntil = performance.now() + ZOUT + 750 + ZIN;
     return true;
   }
   return false;
 }
 
+// pace: a press while a transition is still playing (or right after the last one) means "get me there":
+// cut whatever is running and show the target at once; a calm press gets the full, slow animation
+let ZTOK = 0, transUntil = 0, lastGo = 0;
+const RUSH_GAP = 700;
+function cutTransitions(keep) {
+  clearTimeout(busy);
+  $$(".slide", canvas).forEach(x => { if (x !== keep) { x.getAnimations({ subtree: true }).forEach(a => a.cancel()); x.remove(); } });
+  $$(".mov", canvas).forEach(x => x.remove());
+}
 function go(i, opt = {}) {
   i = Math.max(0, Math.min(FLAT.length - 1, i));
   if (curEl && i === POS && !opt.force) return;
+  const now = performance.now(), rush = !!curEl && (now < transUntil || now - lastGo < RUSH_GAP);
+  lastGo = now; ZTOK++;
   const dir = i >= POS ? 1 : -1;
   const old = curEl, oldR = old ? rects(old) : new Map(), oldS = old ? sl(POS) : null;
   POS = i;
@@ -1069,13 +1085,19 @@ function go(i, opt = {}) {
   location.replace("#/" + wk(i).id + "/" + (FLAT[i].i + 1));
   $("#notes").innerHTML = s.notes ? md(s.notes).replace(/\n/g, "<br>") : "<span style='opacity:.5'>No notes.</span>";
   curEl = el;
-  if (old && zoomTransition(old, oldS, el, s)) {
+  if (old && rush) {
+    leave(old);
+    cutTransitions(el);
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" });
+    transUntil = now + 160;
+  } else if (old && zoomTransition(old, oldS, el, s)) {
     leave(old);
     clearTimeout(busy);
     busy = setTimeout(() => { $$(".slide", canvas).forEach(x => { if (x !== curEl) x.remove(); }); }, 3600);
   } else if (old) {
     leave(old);
-    const newR = rects(el), ov = h("div", ""); ov.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:4";
+    transUntil = now + 640;
+    const newR = rects(el), ov = h("div", "mov"); ov.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:4";
     canvas.append(ov);
     const matched = new Set(), dur = 640, ease = "cubic-bezier(.22,.8,.2,1)";
     for (const [k, n] of newR) {
