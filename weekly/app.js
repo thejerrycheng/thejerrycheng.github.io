@@ -431,7 +431,7 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
     if (!alive) return;
     // never draw past a step that has not been told yet
     const st = v.ended ? T1 : v2s(v.currentTime), cap = k < stops.length ? stops[k].t - 2e-4 : Infinity;
-    draw(Math.min(st, cap)); ph.classList.toggle("end", v.ended); e.classList.toggle("done", v.ended);
+    draw(Math.min(st, cap)); ph.classList.toggle("end", v.ended || finished); e.classList.toggle("done", v.ended || finished);
     while (!waiting && k < stops.length && (v.currentTime >= stops[k].vt || v.ended) && (!v.paused || v.ended)) {
       const s = stops[k++];
       // every step waits for the presenter: → (or a click) moves on. Driving to the handles is told but does not stop.
@@ -440,15 +440,15 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
     }
     raf = requestAnimationFrame(loop);
   };
-  let intro = true, looping = false;
+  let intro = true, looping = false, finished = false;
   const go0 = () => { if (!alive || !intro) return; intro = false; e.classList.remove("lvup", "wait"); v.currentTime = 0; v.play().catch(() => { }); if (!looping) { looping = true; loop(); } };
-  const start = () => { e.classList.add("lvup", "wait"); draw(T0 - 1); };       // the level shows until the presenter moves on
+  const start = () => { if (!intro) return; e.classList.add("lvup", "wait"); draw(T0 - 1); };       // the level shows until the presenter moves on
   if (v.src) start(); else v.addEventListener("loadeddata", start, { once: true });
   const pauses = s => !((s.s === "s1" && !s.hold) || s.s === "s0");
   const back = () => {                                  // one step back: the previous stop that waits, re-told exactly as going forward
     const at = waiting ? k - 1 : k - 1;
     let p = at - 1; while (p >= 0 && !pauses(stops[p])) p--;
-    clearTimeout(timer); land(true); e.classList.remove("done"); v.pause();
+    clearTimeout(timer); land(true); finished = false; e.classList.remove("done"); v.pause();
     if (p < 0) {                                        // back to the level card
       k = 0; waiting = false; intro = true; v.currentTime = 0;
       qs.forEach(d => { d._landed = d.classList.contains("r"); }); stage.classList.remove("on");
@@ -461,6 +461,14 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
   };
   return {
     prev() { if (intro) return false; back(); return true; },
+    end() {                                             // the finished slide: every step told, the video at its end
+      const fin = () => { clearTimeout(timer); intro = false; finished = true; e.classList.remove("lvup"); land(true);
+        k = stops.length; waiting = false; qs.forEach(d => { d._landed = true; });
+        const last = [...stops].reverse().find(x => x.s !== "say"); if (last) callout(last);
+        v.currentTime = Math.max(0, (v.duration || 0) - 0.05); v.pause(); e.classList.add("done"); e.classList.remove("wait");
+        draw(T1); if (!looping) { looping = true; loop(); } };
+      if (v.readyState >= 1) fin(); else v.addEventListener("loadedmetadata", fin, { once: true });
+    },
     next() { if (intro) { clearTimeout(timer); go0(); return true; } if (waiting) { resume(); return true; } if (!v.ended && k < stops.length) { v.currentTime = Math.max(v.currentTime, stops[k].vt - 0.05); return true; } return false; },
     stop() { alive = false; clearTimeout(timer); clearTimeout(ctimer); cancelAnimationFrame(raf); land(true); }
   };
@@ -496,7 +504,8 @@ function anatEl(a, ctx) {
 function anatCtl(e) {
   const A = e._anat; A.k = 0; A.show(0, true);
   return { next() { if (A.k < A.steps - 1) { A.show(++A.k, true); return true; } return false; },
-           prev() { if (A.k > 0) { A.show(--A.k, true); return true; } return false; }, stop() { } };
+           prev() { if (A.k > 0) { A.show(--A.k, true); return true; } return false; },
+           end() { A.k = A.steps - 1; A.show(A.k, false); }, stop() { } };
 }
 
 /* ---- live diagrams (anims.js) */
@@ -1102,6 +1111,7 @@ function go(i, opt = {}) {
     $$("[data-a]", el).forEach((x, q) => x.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 80 + Math.min(q, 14) * 55, easing: "cubic-bezier(.22,.8,.2,1)", fill: "backwards" }));
   }
   enter(el);
+  if (dir < 0 && el._ctl && el._ctl.end) el._ctl.end();   // entered backwards: open at the last step, so ← walks back through it
   // fetch the next slides' media ahead of time
   [1, 2].forEach(d => { const j = i + d; if (j < FLAT.length) prefetch(sl(j)); });
   if ($("#menu").classList.contains("on")) markMenu();
