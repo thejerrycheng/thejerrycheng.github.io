@@ -126,6 +126,7 @@ function item(it, ctx) {
   }
   if (it.m3) return m3El(it, ctx);
   if (it.tl) return tlEl(it.tl, ctx);
+  if (it.ag) return agEl(it.ag, ctx);
   if (it.table) return tableEl(it.table);
   if (it.reflist) {
     const e = h("div", "reflist");
@@ -259,6 +260,119 @@ function tlEl(t, ctx) {
   e.append(bar, box);
   e._tl = { t, v, co, bar, tlb };
   return e;
+}
+
+
+/* ---- agent swimlanes: the rollout plays; Person / System 2 / 1 / 0 fill in beneath it, in step (sim time) */
+const AG_LV = ["Move", "Turn", "Go far", "Rules", "Clear", "Free"];
+const AG_TW = 1310;                                         // px width of a lane track (CSS .ag .tr)
+function agEl(a, ctx) {
+  const e = h("div", "ag" + (ctx.thumb ? " all" : "")); e.dataset.k = "ag"; e.dataset.a = "";
+  const box = h("div", "box agv");
+  const v = document.createElement(ctx.thumb ? "img" : "video");
+  if (!ctx.thumb) { v.muted = true; v.playsInline = true; v.preload = "auto"; v.dataset.src = a.v; v.dataset.tl = "1"; if (a.p) v.dataset.poster = a.p; }
+  else if (a.p) v.dataset.src = a.p;
+  const co = h("div", "callout");
+  box.append(v, co);
+  const side = h("div", "agside");
+  const lad = h("div", "ladder");
+  AG_LV.forEach((x, i) => lad.append(h("span", i + 1 < a.lv ? "done" : i + 1 === a.lv ? "on" : "", `<b>${i + 1}</b>${esc(x)}`)));
+  const q = h("div", "quotes");
+  [...a.lanes.person.map(p => ({ ...p, r: 0 })), ...(a.lanes.reply || []).map(p => ({ ...p, r: 1 }))].sort((x, y) => x.t - y.t)
+    .forEach(p => { const d = h("div", "q" + (p.r ? " r" : ""), p.r ? esc(p.x) : `“${esc(p.x)}”`); d.dataset.t = p.t; q.append(d); });
+  side.append(lad, q);
+  if (a.key) side.append(h("div", "agkey", md(a.key)));
+  if (a.stats) { const st = h("div", "agstats"); a.stats.forEach(([n, l]) => st.append(h("div", "", `<b>${esc(n)}</b><span>${esc(l)}</span>`))); side.append(st); }
+  const ln = h("div", "lanes"), ov = h("div", "agov"), ph = h("div", "agph");
+  const T0 = a.t0, T1 = a.t1, X = t => Math.max(0, Math.min(100, (t - T0) / (T1 - T0) * 100)), PX = t => X(t) / 100 * AG_TW;
+  const track = {}, els = [], heads = {};
+  [["person", "Person"], ["s2", "System 2"], ["s1", "System 1"], ["s0", "System 0"]].forEach(([k, l]) => {
+    const r = h("div", "lane " + k), lh = h("span", "lh", l), tr = h("div", "tr"); r.append(lh, tr); ln.append(r); track[k] = tr; heads[k] = lh; });
+  a.lanes.person.forEach(p => { const m = h("i", "pm"); m.style.left = X(p.t) + "%"; track.person.append(m); els.push({ el: m, a: p.t, b: p.t }); });
+  const label = (k, b) => k === "s2" ? (b.parsed ? "parser · " : `${b.lat.toFixed(1)} s · `) + b.x : b.x;
+  ["s2", "s1", "s0"].forEach(k => {
+    const L = a.lanes[k].filter(b => b.k !== "tick"), minor = b => b.k === "drive" || b.k === "hold";
+    const W8 = t => t.length * (k === "s2" ? 7.3 : 6.9) + 12;
+    // important items first: inside if it fits, else after the block up to the next important item; minor ones only inside, if free
+    const P = L.map(b => ({ b, x0: PX(b.a), x1: Math.max(PX(b.b), PX(b.a) + 6), txt: label(k, b) }));
+    const spans = [];
+    P.filter(p => !minor(p.b)).forEach(p => {
+      const w = p.x1 - p.x0, est = W8(p.txt);
+      if (est <= w) { p.mode = "in"; spans.push([p.x0, p.x1]); return; }
+      const nx = P.filter(q => !minor(q.b) && q !== p && q.x0 > p.x0 + 1).map(q => q.x0);
+      const room = (nx.length ? Math.min(...nx) : AG_TW + 80) - p.x1 - 10;
+      if (room >= est) { p.mode = "out"; p.mw = room; }
+      else if (k === "s2" && room >= 34) { p.mode = "out"; p.mw = room; p.txt = room >= W8(p.b.x) ? p.b.x : (p.b.parsed ? "parser" : `${p.b.lat.toFixed(1)} s`); }
+      else if (k !== "s2" && room >= W8(p.b.x.split(" · ").pop())) { p.mode = "out"; p.mw = room; p.txt = p.b.x.split(" · ").pop(); }
+      else p.mode = "none";
+      if (p.mode === "out" && p.x1 + 6 + W8(p.txt) > AG_TW + 4 && p.x0 - W8(p.txt) - 6 > 0) { p.mode = "pre"; spans.push([p.x0 - W8(p.txt) - 6, p.x0]); return; }
+      if (p.mode === "out") spans.push([p.x1, p.x1 + 6 + Math.min(p.mw, W8(p.txt))]);
+    });
+    P.filter(p => minor(p.b)).forEach(p => {
+      const free = !spans.some(([u, v]) => u < p.x1 && v > p.x0) && !P.some(q => q !== p && !minor(q.b) && q.x0 >= p.x0 && q.x0 < p.x1);
+      p.mode = free && W8(p.txt) <= p.x1 - p.x0 ? "in" : "none";
+    });
+    P.forEach(p => {
+      const b = p.b, d = h("div", `blk ${k} ${(b.k || "").replace(/\s/g, "")}`);
+      d.style.left = X(b.a) + "%"; d.style.width = (X(b.b) - X(b.a)) + "%";
+      d.innerHTML = "<u></u>" + (p.mode === "none" ? "" : `<em class="${p.mode === "in" ? "" : p.mode}"${p.mode === "out" ? ` style="max-width:${Math.round(p.mw)}px"` : ""}>${esc(p.txt)}</em>`);
+      track[k].append(d); els.push({ el: d, a: b.a, b: b.b, k });
+    });
+    a.lanes[k].filter(b => b.k === "tick").forEach(b => { const t = h("i", "tick"); t.style.left = X(b.a) + "%"; track[k].append(t); els.push({ el: t, a: b.a, b: b.a }); });
+  });
+  // commands: person -> System 2 -> System 1 (solid, as in the paper's timeline)
+  const cmd = (t, r0, r1, cls) => { const c = h("i", "cmd " + cls); c.style.left = X(t) + "%"; c.dataset.r = r0 + r1; ov.append(c); els.push({ el: c, a: t, b: t }); };
+  a.lanes.person.forEach(p => cmd(p.t, "p", "2", "c12"));
+  a.lanes.s2.forEach(b => cmd(b.b, "2", "1", "c23"));
+  ov.append(ph); ln.append(ov);
+  const ax = h("div", "axis"); const dur = T1 - T0, stp = dur > 150 ? 30 : dur > 60 ? 15 : 10;
+  for (let t = 0; t <= dur + 0.01; t += stp) { const s = h("span", "", t + " s"); s.style.left = (t / dur * 100) + "%"; ax.append(s); }
+  ln.append(ax);
+  e.append(box, side, ln);
+  e._ag = { a, v, co, els, q, ph, heads };
+  if (ctx.thumb) els.forEach(x => x.el.classList.add("on"));
+  return e;
+}
+function agCtl({ a, v, co, els, q, ph, heads }) {
+  const M = a.map, f = (t, i, j) => { if (t <= M[0][i]) return M[0][j]; for (let n = 1; n < M.length; n++) if (t <= M[n][i]) { const p = M[n - 1], c = M[n], u = (t - p[i]) / ((c[i] - p[i]) || 1); return p[j] + u * (c[j] - p[j]); } return M[M.length - 1][j]; };
+  const v2s = t => f(t, 0, 1), s2v = t => f(t, 1, 0), T0 = a.t0, T1 = a.t1;
+  const stops = [];
+  a.lanes.s2.forEach(b => stops.push({ t: b.b, s: "s2", x: b.x, hold: b.parsed ? 900 : 1500 }));
+  a.lanes.s1.filter(b => b.k === "blocked" || b.k === "solo").forEach(b => stops.push({ t: b.a, s: b.k === "blocked" ? "bad" : "s1", x: b.x, hold: 1500 }));
+  stops.sort((x, y) => x.t - y.t); stops.forEach(s => s.vt = s2v(s.t));
+  let k = 0, waiting = false, timer = 0, raf = 0, alive = true;
+  const qs = $$(".q", q);
+  const draw = st => {
+    ph.style.left = ((st - T0) / (T1 - T0) * 100) + "%";
+    const act = {};
+    for (const x of els) {
+      const p = x.b > x.a ? Math.max(0, Math.min(1, (st - x.a) / (x.b - x.a))) : (st >= x.a ? 1 : 0);
+      x.el.style.setProperty("--p", p); x.el.classList.toggle("on", st >= x.a);
+      if (x.k && st >= x.a && st <= x.b + 0.4) act[x.k] = 1;
+    }
+    Object.entries(heads).forEach(([kk, el]) => el.classList.toggle("act", !!act[kk]));
+    let cur = -1; qs.forEach((d, i) => { const on = st >= +d.dataset.t; d.classList.toggle("on", on); if (on) cur = i; });
+    qs.forEach((d, i) => d.classList.toggle("cur", i === cur));
+    heads.person.classList.toggle("act", qs.some(d => !d.classList.contains("r") && Math.abs(st - d.dataset.t) < 1.2));
+  };
+  const name = { s2: "System 2", s1: "System 1", s0: "System 0", bad: "System 1" };
+  const resume = () => { clearTimeout(timer); waiting = false; co.classList.remove("on"); if (alive) v.play().catch(() => { }); };
+  const loop = () => {
+    if (!alive) return;
+    draw(v.ended ? T1 : v2s(v.currentTime)); ph.classList.toggle("end", v.ended);
+    if (!waiting && k < stops.length && v.currentTime >= stops[k].vt && !v.paused) {
+      const s = stops[k++]; v.pause(); waiting = true;
+      co.innerHTML = `<span class="pill ${s.s === "bad" ? "bad" : s.s}">${name[s.s]}</span><span class="mono">${esc(s.x)}</span>`; co.classList.add("on");
+      timer = setTimeout(resume, s.hold);
+    }
+    raf = requestAnimationFrame(loop);
+  };
+  const start = () => { v.currentTime = 0; v.play().catch(() => { }); loop(); };
+  if (v.src) start(); else v.addEventListener("loadeddata", start, { once: true });
+  return {
+    next() { if (waiting) { resume(); return true; } if (!v.ended && k < stops.length) { v.currentTime = Math.max(v.currentTime, stops[k].vt - 0.05); return true; } return false; },
+    stop() { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); }
+  };
 }
 
 /* ---- 3D turntables: one WebGL canvas over a grid of cells */
@@ -505,6 +619,7 @@ const TEXTK = k => k === "t" || k === "sub" || k === "take" || k === "big" || k 
 
 function leave(el) {
   el._active = false;
+  el._ctl?.stop?.();
   $$("video", el).forEach(v => v.pause());
   $$(".m3", el).forEach(m => m._stop && m._stop());
 }
@@ -517,6 +632,8 @@ function enter(el) {
   el._ctl = null;
   const t = $$(".media", el).find(m => m._tl);
   if (t) el._ctl = timeline(t._tl);
+  const g = $(".ag", el);
+  if (g && g._ag) el._ctl = agCtl(g._ag);
 }
 
 function timeline({ t, v, co, bar, tlb }) {
