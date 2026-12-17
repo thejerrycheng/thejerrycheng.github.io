@@ -118,6 +118,7 @@ function item(it, ctx) {
   if (it.txt) { const e = h("div", "txt", md(it.txt)); e.dataset.a = ""; return e; }
   if (it.m3) return m3El(it, ctx);
   if (it.big) { const e = h("div", "big", md(it.big)); e.dataset.a = ""; return e; }
+  if (it.anat) return anatEl(it.anat, ctx);
   if (it.outline) {                                   // the paper's outline: columns of sections, each with its subsections
     const e = h("div", "outl" + (it.grade ? " grade" : "")); let i = 0;    // grade: the same outline, lit by how much each part changed
     it.outline.forEach(col => { const c = h("div", "ocol"); col.forEach(sec => {
@@ -448,6 +449,37 @@ function agCtl({ a, v, co, els, q, ph, heads, stage, lv, e }) {
   };
 }
 
+
+/* ---- an equation, term by term: each press lights one symbol, shows it on the real simulation, and says what it does */
+function anatEl(a, ctx) {
+  const e = h("div", "anat"); e.dataset.k = "anat"; e.dataset.a = "";
+  const eq = h("div", "aeq"); a.eq.forEach(([k, x]) => { const t = h("span", k ? "tk" : "", x); if (k) t.dataset.t = k; eq.append(t); });
+  const stage = h("div", "astage"), side = h("div", "atext");
+  const media = a.media.map(m => { const x = mediaEl(m, ctx); x.removeAttribute("data-k"); stage.append(x); return x; });
+  const dots = h("div", "adots", a.steps.map((_, i) => `<i data-i="${i}"></i>`).join(""));
+  const card = h("div", "acard"); side.append(card, dots);
+  const body = h("div", "abody"); body.append(stage, side);
+  e.append(eq, body);
+  const show = (k, anim) => {
+    const st = a.steps[k];
+    $$(".tk", eq).forEach(t => t.classList.toggle("hi", st.on.includes(t.dataset.t)));
+    eq.classList.toggle("focus", !st.on.includes("P"));
+    media.forEach((m, i) => { const on = i === st.v; m.classList.toggle("on", on); const v = $("video", m);
+      if (v && !ctx.thumb) { if (on) { v.play && v.play().catch(() => { }); } else v.pause && v.pause(); } });
+    card.innerHTML = `<div class="an">${k + 1} / ${a.steps.length}</div><div class="ah">${md(st.h)}</div><div class="ax">${st.x ? st.x : ""}</div>` +
+      (st.m ? `<div class="am">${st.m}</div>` : "") +
+      (st.rows ? `<div class="arows">${st.rows.map(([l, x]) => `<div><b>${esc(l)}</b><span>${x}</span></div>`).join("")}</div>` : "");
+    if (anim) card.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,.8,.2,1)" });
+    $$("i", dots).forEach((d, i) => { d.classList.toggle("on", i === k); d.classList.toggle("done", i < k); });
+  };
+  e._anat = { steps: a.steps.length, show, k: 0 };
+  show(0, false);
+  return e;
+}
+function anatCtl(e) {
+  const A = e._anat; A.k = 0; A.show(0, true);
+  return { next() { if (A.k < A.steps - 1) { A.show(++A.k, true); return true; } return false; }, stop() { } };
+}
 
 /* ---- live diagrams (anims.js) */
 function startAnim(e) { if (e._stop || !window.ANIM || !ANIM[e._anim]) return; e.innerHTML = "";
@@ -850,6 +882,8 @@ function enter(el) {
   if (t) el._ctl = timeline(t._tl);
   const g = $(".ag", el);
   if (g && g._ag) { el._ctl = agCtl(g._ag); g._agc = el._ctl; }
+  const an = $(".anat", el);
+  if (an && an._anat) el._ctl = anatCtl(an);
 }
 
 function timeline({ t, v, co, bar, tlb }) {

@@ -684,3 +684,31 @@ body.hasrefs #hint{display:none}
 .olegend .lp::before{background:transparent;box-shadow:inset 0 0 0 1.5px #E2DBCF}
 /* + / − markers sit on the text line, not at the bullet-dot offset */
 .pts li.pro::before,.pts li.con::before{margin-top:0!important;line-height:inherit;font-size:1em;width:18px}
+
+/* equation anatomy */
+.anat{flex:1;min-height:0;display:flex;flex-direction:column;gap:22px}
+.aeq{font:italic 34px/1.2 "Times New Roman",STIXGeneral,serif;color:var(--ink);text-align:center;padding:6px 0 2px}
+.aeq .tk{position:relative;transition:color .4s,opacity .4s;padding:0 2px;border-radius:6px}
+.aeq.focus span{opacity:.28} .aeq.focus .tk.hi{opacity:1}
+.aeq .tk.hi{color:#C2560F}
+.aeq .tk.hi::after{content:"";position:absolute;left:2px;right:2px;bottom:-6px;height:3px;border-radius:2px;background:var(--accent)}
+.abody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:40px}
+.astage{position:relative;min-height:0}
+.astage .media{position:absolute;inset:0;opacity:0;transition:opacity .5s var(--ease)}
+.astage .media.on{opacity:1}
+.astage .media .box{border-radius:22px;overflow:hidden;height:100%}
+.astage .media video,.astage .media img{width:100%;height:100%;object-fit:cover}
+.atext{display:flex;flex-direction:column;justify-content:center;gap:22px;min-width:0}
+.acard{display:flex;flex-direction:column;gap:14px}
+.acard .an{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent)}
+.acard .ah{font-size:28px;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+.acard .ax{font-size:20px;line-height:1.4;color:var(--soft)}
+.acard .am{font:italic 22px/1.4 "Times New Roman",STIXGeneral,serif;background:#fff;border-radius:14px;padding:12px 18px;box-shadow:0 0 0 1px rgba(60,40,10,.06);align-self:flex-start}
+.arows{display:flex;flex-direction:column;gap:10px}
+.arows div{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.arows div:last-child{border-bottom:0}
+.arows b{font-size:15px;font-weight:700;color:var(--accent);letter-spacing:.02em}
+.arows span{font-size:20px;color:var(--ink);line-height:1.35}
+.adots{display:flex;gap:8px}
+.adots i{width:22px;height:5px;border-radius:3px;background:#EAE4DA;transition:background .3s}
+.adots i.done{background:#F7C9A6} .adots i.on{background:var(--accent)}
