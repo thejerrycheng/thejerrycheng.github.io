@@ -888,19 +888,22 @@ function skipDetails(zid) {
 }
 function rectIn(el) { const cr = canvas.getBoundingClientRect(), r = el.getBoundingClientRect(), s = canvas._s;
   return { x: (r.left - cr.left) / s, y: (r.top - cr.top) / s, w: r.width / s, h: r.height / s }; }
-const ZE = "cubic-bezier(.65,0,.25,1)";
+const ZE = "cubic-bezier(.65,0,.25,1)", ZK = 3.2;   // zoom factor cap: a real zoom, never a dive into pixels
+// zoom from the row's name cell, not the whole row: a full-width row gives a zoom factor near 1, i.e. a plain cross-fade
+function zr(row) { return rectIn($("td", row) || row); }
 function zoomIn(from, r, to, dur = 760) {            // `from` dives into rect r; `to` grows out of it
-  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(W / r.w, H / r.h) * .9, s0 = 1 / k;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(ZK, Math.min(W / r.w, H / r.h) * .9), s0 = 1 / k;
   from.style.transformOrigin = to.style.transformOrigin = "0 0";
   // the table stays solid while the camera flies into the row; the detail only takes over in the second half
   from.animate([{ transform: "none", opacity: 1 }, { offset: .65, opacity: 1 }, { transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
   return to.animate([{ transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }, { offset: .5, opacity: 0 }, { offset: .82, opacity: 1 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
 }
 function zoomOut(from, r, to, dur = 760) {           // `from` shrinks back into rect r of `to`
-  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(W / r.w, H / r.h) * .9, s0 = 1 / k;
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, k = Math.min(ZK, Math.min(W / r.w, H / r.h) * .9), s0 = 1 / k;
   from.style.transformOrigin = to.style.transformOrigin = "0 0";
-  from.animate([{ transform: "none", opacity: 1 }, { offset: .65, opacity: .8 }, { transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
-  return to.animate([{ transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
+  // the detail stays solid as it shrinks into its cell; the table takes over in the middle, never both half-faded for long
+  from.animate([{ transform: "none", opacity: 1 }, { offset: .4, opacity: 1 }, { offset: .7, opacity: 0 }, { transform: `translate(${cx - W * s0 / 2}px,${cy - H * s0 / 2}px) scale(${s0})`, opacity: 0 }], { duration: dur, easing: ZE, fill: "forwards" });
+  return to.animate([{ transform: `translate(${W / 2 - cx * k}px,${H / 2 - cy * k}px) scale(${k})`, opacity: 0 }, { offset: .35, opacity: 0 }, { offset: .65, opacity: 1 }, { transform: "none", opacity: 1 }], { duration: dur, easing: ZE }).finished;
 }
 function rowEl(root, name) { return $$("tr[data-row]", root).find(t => t.dataset.row === name); }
 function flash(row) { if (row) row.animate([{ background: "rgba(242,107,29,.18)" }, { background: "transparent" }], { duration: 900, easing: "ease-out" }); }
@@ -920,13 +923,13 @@ function zoomTransition(old, ps, el, s) {
   if (tableOf(ps) && detail(s) && s.zoom.t === ps.zid) {
     const r = rowEl(old, s.zoom.row); if (!r) return false;
     el.style.opacity = 0;
-    spot(r).then(() => { if (el.isConnected) { el.style.opacity = ""; zoomIn(old, rectIn(r), el, ZIN); } });
+    spot(r).then(() => { if (el.isConnected) { el.style.opacity = ""; zoomIn(old, zr(r), el, ZIN); } });
     return true;
   }
   // detail -> its table: pull back out, then light the row we came from
   if (detail(ps) && tableOf(s) && ps.zoom.t === s.zid) {
     const r = rowEl(el, ps.zoom.row); if (!r) return false;
-    zoomOut(old, rectIn(r), el, ZOUT).then(() => { r.classList.add("lit"); r.closest(".tb").classList.add("spot"); setTimeout(() => unspot(el), 1100); });
+    zoomOut(old, zr(r), el, ZOUT).then(() => { r.classList.add("lit"); r.closest(".tb").classList.add("spot"); setTimeout(() => unspot(el), 1100); });
     return true;
   }
   // detail -> detail of the same table: out to the table, light the next row, then into it
@@ -935,8 +938,8 @@ function zoomTransition(old, ps, el, s) {
     const ghost = renderSlide(sl(tj), { thumb: true }); ghost.style.pointerEvents = "none"; canvas.insertBefore(ghost, el);
     const a = rowEl(ghost, ps.zoom.row), b = rowEl(ghost, s.zoom.row); if (!a || !b) { ghost.remove(); return false; }
     el.style.opacity = 0;
-    zoomOut(old, rectIn(a), ghost, ZOUT).then(() => spot(b, 750))
-      .then(() => { el.style.opacity = ""; return zoomIn(ghost, rectIn(b), el, ZIN); }).then(() => ghost.remove());
+    zoomOut(old, zr(a), ghost, ZOUT).then(() => spot(b, 750))
+      .then(() => { el.style.opacity = ""; return zoomIn(ghost, zr(b), el, ZIN); }).then(() => ghost.remove());
     return true;
   }
   return false;
