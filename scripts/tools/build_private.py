@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Take the private content out of the published files and publish it encrypted.
 
-The site is a public repo, so anything committed can be read. The research ideas
-and the Read the Room page are therefore not committed as themselves: this
-script lifts them out, encrypts them (scripts/tools/private_crypto.js), and
-leaves behind only the .enc a browser can open with the passphrase.
+Publish encrypted copies of the private research notes and project pages.
+Keep the source material in the ignored paths listed below.
 
-Run it after any rebuild of papers_data.json, or after editing m2-private.html:
+Run after rebuilding papers_data.json or editing a private page.
 
     JC_PRIVATE_PASS=... python3 scripts/tools/build_private.py
 
 Idempotent. The plaintext stays on disk, git-ignored:
-  papers/private-ideas.json · papers/reviews.json · m2-private.html · the M2 PDFs · wuji-private.html · its PDF
+  papers/private-ideas.json · papers/reviews.json · wuji-private.html · its PDF
   mabel-v2-private.html · mabel-v2-twist-lock-private.html · assets/private/mabel-v2/
 """
 import hashlib, json, os, subprocess, sys
@@ -86,15 +84,9 @@ print(f"private: {len(payload['ideas'])} ideas, {len(payload['reviews'])} review
 
 enc(src_path, p("papers", "private-ideas.enc"))
 
-# ---- 2. the Read the Room page and its PDFs --------------------------------
 os.makedirs(p("assets", "private"), exist_ok=True)
-enc(p("m2-private.html"), p("assets", "private", "m2.enc"))
-for pdf in ("read-the-room.pdf", "supplement.pdf"):
-    f = p("assets", "projects", "m2", pdf)
-    if os.path.exists(f):
-        enc(f, f + ".enc")
 
-# ---- 3. the WUJI chopsticks page and its PDF (private while the project is ongoing) ----
+# ---- 2. the WUJI chopsticks page and its PDF (private while the project is ongoing) ----
 if os.path.exists(p("wuji-private.html")):
     enc(p("wuji-private.html"), p("assets", "private", "wuji.enc"))
 f = p("assets", "private", "wuji_hand2_sim.pdf")
@@ -105,12 +97,12 @@ for dirpath, _, files in os.walk(p("assets", "private", "wuji")):      # the pag
         if not name.endswith(".enc"):
             f = os.path.join(dirpath, name); enc(f, f + ".enc")
 
-# ---- 4. the Rehearse pages (coming soon; plaintext kept local as <slug>-private.html) ----
+# ---- 3. the Rehearse pages (coming soon; plaintext kept local as <slug>-private.html) ----
 for slug in ("rehearse", "rehearse-wbc", "rehearse-library"):
     if os.path.exists(p(slug + "-private.html")):
         enc(p(slug + "-private.html"), p("assets", "private", slug + ".enc"))
 
-# ---- 5. the SuperDexterity page (coming soon). Its plaintext is generated, not hand-edited:
+# ---- 4. the SuperDexterity page (coming soon). Its plaintext is generated, not hand-edited:
 #         python3 ~/Desktop/SuperDexterity/scripts/tools/build_site.py   writes superdexterity-private.html ----
 #         Its media (hero still, thumbnails, videos) is never copied here in the clear: the page names each
 #         file in a data-sd / data-sd-poster attribute, and those files are encrypted straight from the
@@ -131,7 +123,7 @@ if os.path.exists(p("superdexterity-private.html")):
     if sd_missing:
         print(f"superdexterity: {len(sd_missing)} media file(s) not found in {sd_media}: {', '.join(sd_missing)}")
 
-# ---- 6. the MABEL V2 pages (coming soon). Plaintext kept local as <slug>-private.html; their media
+# ---- 5. the MABEL V2 pages (coming soon). Plaintext kept local as <slug>-private.html; their media
 #         (images, videos, PDFs) lives in assets/private/mabel-v2/ and is published only as .enc ----
 for slug in ("mabel-v2", "mabel-v2-twist-lock", "mabel-v2-power"):
     if os.path.exists(p(slug + "-private.html")):
