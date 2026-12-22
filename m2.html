@@ -13,7 +13,7 @@
     if (!has && !/[?&]key=/.test(location.search)) return;
     document.documentElement.className += ' m2-opening';
     function get(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(u + ' ' + r.status); return r.blob(); }); }
-    window.M2Pre = { page: get('assets/private/m2/v20261222e/page.enc'), boot: get('assets/private/m2/v20261222e/boot.js.enc') };
+    window.M2Pre = { page: get('assets/private/m2/v20261222f/page.enc'), boot: get('assets/private/m2/v20261222f/boot.js.enc') };
     window.M2Pre.page.catch(function(){}); window.M2Pre.boot.catch(function(){});
     setTimeout(function(){ document.documentElement.classList.remove('m2-opening'); }, 6000);   /* never hide it for long */
   })();
@@ -199,9 +199,9 @@
 
   function reveal(){
     err.textContent = 'Decrypting\u2026';
-    var boot = pre('boot', 'assets/private/m2/v20261222e/boot.js.enc').then(function(b){ return decryptBlob(b, 'text/javascript'); });
+    var boot = pre('boot', 'assets/private/m2/v20261222f/boot.js.enc').then(function(b){ return decryptBlob(b, 'text/javascript'); });
     boot.catch(function(){});
-    return pre('page', 'assets/private/m2/v20261222e/page.enc').then(function(b){
+    return pre('page', 'assets/private/m2/v20261222f/page.enc').then(function(b){
       var c = URL.createObjectURL(b);
       return window.JCPrivate.text(c).then(function(t){ URL.revokeObjectURL(c); return t; });
     }).then(function(html){
