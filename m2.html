@@ -1,143 +1,210 @@
-<!DOCTYPE html>
-<html lang="en" data-theme="day">
+<!doctype html>
+<html lang="en" data-m2-opening>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- The page itself is published encrypted; the key turns it back into HTML. -->
-  <script src="assets/js/private.js"></script>
-  <script>
-  /* Speed: a reader who already holds the key never needs this gate, so start downloading the page and its runtime
-     now (through the HTTP cache), and keep the gate itself invisible while it turns into the page. */
-  (function(){
-    var has = false; try { has = !!localStorage.getItem('jc-private-key'); } catch(e){}
-    if (!has && !/[?&]key=/.test(location.search)) return;
-    document.documentElement.className += ' m2-opening';
-    function get(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(u + ' ' + r.status); return r.blob(); }); }
-    window.M2Pre = { page: get('assets/private/m2/v20261222k/page.enc'), boot: get('assets/private/m2/v20261222k/boot.js.enc') };
-    window.M2Pre.page.catch(function(){}); window.M2Pre.boot.catch(function(){});
-    setTimeout(function(){ document.documentElement.classList.remove('m2-opening'); }, 6000);   /* never hide it for long */
-  })();
-  </script>
-  <style>.m2-opening body{visibility:hidden}</style>
-  <title>M2 — Coming soon</title>
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Coming soon.">
-  <meta name="author" content="Jerry Cheng">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4ecdd">
   <link rel="canonical" href="https://thejerrycheng.github.io/m2.html">
   <link rel="icon" href="assets/images/favicon.v4.svg" type="image/svg+xml">
-  <link rel="icon" href="assets/images/favicon.v4-32.png" sizes="32x32" type="image/png">
-  <link rel="icon" href="assets/images/favicon.v4-16.png" sizes="16x16" type="image/png">
-  <link rel="shortcut icon" href="assets/images/favicon.v4.ico">
-  <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.v4.png">
-  <meta name="theme-color" content="#F4EEE2">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/gotham.css?v=20261123m">
-  <script>document.documentElement.classList.add('js');</script>
-  <script>(function(){try{var t=localStorage.getItem("theme-v2");if(t==="day"||t==="night")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-  <style>
-    .soon-wrap{max-width:640px;margin:0 auto;padding:0 20px}
-    .soon-stamp{display:inline-block;font-family:var(--font-comic);font-size:clamp(28px,6vw,44px);
-      letter-spacing:.04em;color:var(--hi);border:var(--line-w) solid currentColor;border-radius:var(--radius-sm);
-      padding:.15em .5em;transform:rotate(-3deg);margin:0 0 22px}
-    .soon-wrap p{font-size:17px;line-height:1.65}
-    .soon-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
-    .keyline{margin-top:46px;font:400 12px/1.6 var(--font-mono);color:var(--ash)}
-    .keyline button{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted currentColor;
-      padding:0;cursor:pointer}
-    .keyform{display:none;justify-content:center;gap:8px;margin-top:14px}
-    .keyform.on{display:flex}
-    .keyform input{font:400 14px/1 var(--font-mono);padding:9px 11px;border:var(--line-w) solid var(--line);
-      border-radius:var(--radius-sm);background:var(--panel);color:var(--ink);min-width:200px}
-    .keyerr{margin-top:10px;font:700 12px/1 var(--font-mono);color:var(--hi);min-height:1em}
+  <title>MABEL · Multi-Robot Collaboration</title>
+  <style>html[data-m2-opening]{background:#f4ecdd}html[data-m2-opening] body{margin:0}
+/* M2 Live opening. The master is 16:9. Scale the whole lockup together. */
+html[data-m2-opening] { overflow:hidden !important; overscroll-behavior:none }
+#m2-launch {
+  --w:min(100vw,177.77778vh,800px);
+  --w:min(100vw,177.77778dvh,800px);
+  position:fixed; inset:0; z-index:2147483647; width:100%; height:100%;
+  max-width:none; max-height:none; box-sizing:border-box; margin:0; padding:0;
+  background:linear-gradient(#f4ecdd,#e9dcc5); border:0; border-radius:0;
+  box-shadow:none; overflow:hidden; color-scheme:light; color:#49301d;
+  font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  text-align:center; letter-spacing:normal; outline:none;
+}
+#m2-launch::backdrop { background:transparent; backdrop-filter:none }
+#m2-launch [hidden] { display:none!important }
+#m2-lockup {
+  position:absolute; top:50%; left:50%; width:var(--w); aspect-ratio:16/9;
+  transform:translate(-50%,-50%); pointer-events:none; user-select:none
+}
+/* Only transparent margins were trimmed from the iOS master. */
+#m2-lockup img {
+  position:absolute; left:50%; top:50%; width:75.55556%; height:auto;
+  transform:translate(-50%,-50%); filter:drop-shadow(0 3px 4px #c87a3a30)
+}
+#m2-lockup svg {
+  position:absolute; top:50%; left:50%; width:67.71%; height:auto;
+  transform:translate(-50%,-50%); filter:drop-shadow(0 3px 4px #c87a3a30)
+}
+#m2-tagline {
+  position:absolute; top:calc(62.5% + 22px); left:50%; width:max-content; white-space:nowrap;
+  font-size:clamp(9px,var(--w) * .026,12px); font-weight:600; line-height:1.2;
+  letter-spacing:max(1.5px,var(--w) * .007); color:#fc9d3a;
+  transform:translate(-50%,calc(-50% + 6px)); opacity:0;
+}
+#m2-launch.lettered #m2-tagline {
+  transform:translate(-50%,-50%); opacity:.9;
+  transition:opacity .45s ease-out,transform .45s ease-out
+}
+#m2-launch.static #m2-tagline { transition:none }
+#m2-actions {
+  position:absolute; left:0; width:100%;
+  top:min(calc(50% + var(--w) * .0703125 + 66px),calc(100% - 88px - env(safe-area-inset-bottom,0px)));
+  display:grid; justify-items:center; gap:9px
+}
+#m2-launch :is(button,input) {
+  margin:0; border:1px solid #74441940; border-radius:24px; color:#593312;
+  background:#fffbf38c; padding:0 20px; height:42px; box-sizing:border-box;
+  font:600 14px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+  letter-spacing:0; cursor:pointer
+}
+#m2-launch button:hover { background:#fffbf3 }
+#m2-launch :focus-visible { outline:2px solid #ad5614; outline-offset:3px }
+#m2-launch form { display:flex; float:none; margin:0; align-items:center; gap:7px }
+#m2-launch input { width:min(52vw,220px); font-size:16px; font-weight:400; cursor:text }
+#m2-launch form button { background:#653816; color:#fff8ea }
+#m2-launch #keyErr { font-size:13px; max-width:90vw }
+#m2-launch #keyErr:empty { display:none }
+#m2-pending { width:48px; height:2px; border-radius:3px; overflow:hidden; background:#bd671824 }
+#m2-pending::after {
+  display:block; content:""; height:100%; width:52%; background:#cc6c1c;
+  animation:m2-wait 1.1s ease-in-out infinite alternate
+}
+@keyframes m2-wait { to { transform:translateX(94%) } }
+@media(max-height:430px){
+  #m2-launch { --w:min(92vw,135vh) }
+  #m2-lockup { top:43% }
+  #m2-actions { top:min(calc(43% + var(--w) * .0703125 + 50px),calc(100% - 73px)) }
+}
+@media(max-height:285px) {
+  #m2-lockup { top:27% }
+  #m2-launch { --w:78vh }
+}
+@media(prefers-reduced-motion:reduce) {
+  #m2-pending::after { animation:none; width:100% }
+}
+
   </style>
+  <script defer src="assets/js/private.js"></script>
 </head>
 <body>
-
-<nav class="nav" role="navigation" aria-label="Primary">
-  <div class="nav-inner">
-    <a class="brand" href="index.html"><span class="bulb" aria-hidden="true"></span><img src="assets/images/favicon.v4.svg" alt="" width="24" height="24">Jerry Cheng</a>
-    <div class="nav-links">
-      <a href="index.html">Home</a>
-      <a href="publications.html">Publications</a>
-      <a href="projects.html">Projects</a>
-      <a href="news.html">News</a>
-      <a href="cv.html">CV</a>
-    </div>
-    <button type="button" class="theme-btn" aria-label="Switch between day and night" aria-pressed="false">
-      <span class="if-night"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="lbl">Day</span></span>
-      <span class="if-day"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span class="lbl">Night</span></span>
-    </button>
-    <button id="menuButton" class="menu-btn" aria-controls="mobileMenu" aria-expanded="false">Menu ▾</button>
-  </div>
-</nav>
-<div id="navBackdrop" class="nav-backdrop" hidden></div>
-<div id="mobileMenu" class="mobile-menu" role="menu" hidden>
-  <a href="index.html">Home</a>
-  <a href="publications.html">Publications</a>
-  <a href="projects.html">Projects</a>
-  <a href="news.html">News</a>
-  <a href="cv.html">CV</a>
-</div>
-
-<header class="page-cover night">
-  <div class="night-sky" aria-hidden="true"><span class="beam"></span><span class="beam b2"></span></div>
-  <div class="skyline" aria-hidden="true"></div>
-  <div class="wrap">
-    <h1>M2</h1>
-    <p>Coming soon.</p>
-  </div>
-</header>
-<div class="deco-band" aria-hidden="true"></div>
-
-<section class="section">
-  <div class="soon-wrap" style="text-align:center">
-    <p class="soon-stamp">Coming soon</p>
-    <p>This project is ongoing and not published yet. The page is stored encrypted,
-       and only the passcode turns it back into something readable.</p>
-    <p>In the meantime, the rest of the work is open.</p>
-    <div class="soon-actions">
-      <a class="btn btn-primary" href="projects.html">All projects</a>
-      <a class="btn" href="publications.html">Publications</a>
-    </div>
-
-    <p class="keyline">Have the key? <button type="button" id="keyToggle">Unlock</button></p>
-    <form class="keyform" id="keyForm" autocomplete="off">
-      <input type="password" id="keyInput" aria-label="Passphrase" placeholder="passphrase" autocomplete="off">
-      <button class="btn" type="submit">Enter</button>
-    </form>
-    <p class="keyerr" id="keyErr" role="status"></p>
-  </div>
-</section>
-
-<footer class="site-footer night">
-  <div class="night-sky" aria-hidden="true"><span class="beam"></span></div>
-  <div class="skyline" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="footer-name">Personal Website of Jerry (Qilong) Cheng</div>
-    <div class="footer-note">Designed in New York City with love, in a tiny studio apartment.</div>
-    <div class="footer-rule"></div>
-    <div class="footer-copy">© 2025 Personal Website of Jerry (Qilong) Cheng. All rights reserved.</div>
-  </div>
-</footer>
-
-<script src="assets/js/site.js?v=20261123m"></script>
-<script>
+  <noscript>Enable JavaScript to open MABEL · Multi-Robot Collaboration.</noscript>
+  <script>
+// M2 Live, Splash.swift. The transparent master runs once, without relying on media autoplay.
+// Keep this node alive while the protected HTML, type and scene are prepared.
 (function(){
-  var form = document.getElementById('keyForm'),
-      inp  = document.getElementById('keyInput'),
-      err  = document.getElementById('keyErr'),
-      tog  = document.getElementById('keyToggle');
-
-  /* Decrypt the page and become it. document.open() clears the document but
-     leaves the window — JCPrivate, and the key it holds, survive the swap. */
-  /* Fetch a .enc through the HTTP cache (a repeat visit costs a 304, not the download) and decrypt it to a blob URL.
-     Prefetched blobs (window.M2Pre) are used when present. */
-  function decryptBlob(blob, type){
-    var c = URL.createObjectURL(blob);
-    return window.JCPrivate.blobUrl(c, type).then(function(x){ URL.revokeObjectURL(c); return x; });
+  'use strict';
+  const root=document.documentElement;
+  root.setAttribute('data-m2-opening','');
+  const layer=document.createElement('dialog');
+  layer.id='m2-launch';
+  layer.setAttribute('aria-label','MABEL · Multi-Robot Collaboration');
+  layer.innerHTML=`
+    <div id="m2-lockup" aria-hidden="true">
+      <img alt="" fetchpriority="high" decoding="async">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="5.666666666666666 -1487 7394.013333333333 1531"><title>MABEL</title><g transform="scale(1,-1)" fill="#f59a42"><path transform="translate(0.000,0)" d="M14 35Q19 66 33.0 92.0Q47 118 53.5 131.0Q60 144 67 160L105 248L516 1479L958 625L1387 1479L1900 0H1363L1115 764L731 -36L327 684L187 247Q154 174 140.0 123.0Q126 72 117 44Q97 -19 51 -15Q32 -13 22.0 2.0Q12 17 14 35Z"/><path transform="translate(2004.920,0)" d="M427 178Q244 178 177 181L148 112Q135 83 124 51Q101 -11 60 -11Q41 -11 29.0 1.0Q17 13 17 26Q17 48 36 75Q66 117 95 185Q9 193 9.0 235.0Q9 277 58 277Q88 277 128 267L627 1479L1311 0H790L707 178ZM209 259Q305 251 381 251H674L424 790Z"/><path transform="translate(3441.840,0)" d="M177 1415Q447 1415 606.5 1415.0Q766 1415 800 1414Q948 1407 1009.0 1379.5Q1070 1352 1106 1318Q1183 1242 1183 1134Q1183 1027 1108 946Q1085 921 1055 903Q1218 873 1322 766Q1435 650 1435 483Q1435 313 1330 190Q1183 20 876 4Q798 0 722 0H177ZM833 923 884 917H900Q979 917 1037 975Q1099 1037 1099 1127Q1099 1237 1004 1296Q956 1326 908.5 1331.5Q861 1337 834 1339Q778 1343 687 1343V74H798Q968 74 1075 116Q1203 160 1278 258Q1349 351 1349.0 453.0Q1349 555 1319.0 625.0Q1289 695 1232 744Q1116 845 909 845L840 839Q808 839 793.0 852.0Q778 865 778 882Q778 923 833 923Z"/><path transform="translate(5026.760,0)" d="M1054 86Q1105 86 1105 46Q1105 28 1083.0 14.0Q1061 0 1007 0H160V1415Q554 1415 948 1415L1030 1418Q1105 1418 1105 1374Q1105 1357 1092.5 1342.5Q1080 1328 1064 1328Q1038 1328 1009 1334Q966 1343 891 1343H670V1038H852Q852 1038 975 1043Q997 1043 1012.5 1032.5Q1028 1022 1028 1003Q1028 961 972 961L929 962Q896 965 874 965H670V73H891Q965 73 996 79Q1033 86 1054 86Z"/><path transform="translate(6304.680,0)" d="M1034 91Q1087 91 1087 46Q1087 28 1065.5 14.0Q1044 0 989 0H177V1415H687V66H874Q937 66 982.5 78.5Q1028 91 1034 91Z"/></g></svg>
+      <div id="m2-tagline">MULTI-ROBOT COLLABORATION</div>
+    </div>
+    <div id="m2-actions">
+      <div id="m2-pending" role="status" aria-label="Loading" hidden></div>
+      <button id="m2-retry" type="button" hidden>Reload</button>
+      <div id="keyErr" role="status"></div>
+    </div>`;
+  document.body.prepend(layer);
+  layer.oncancel=e=>e.preventDefault();
+  if(layer.showModal)layer.showModal();else layer.open=true;
+  const film=layer.querySelector('img'),mark=layer.querySelector('svg');
+  const retry=layer.querySelector('#m2-retry'),status=layer.querySelector('#keyErr');
+  const pending=layer.querySelector('#m2-pending');
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  let settled,spelled,stall,loading,slow,opening=false;
+  const letters=new Promise(resolve=>spelled=resolve);
+  const wordmark=new Promise(resolve=>settled=resolve);
+  retry.onclick=()=>location.reload();
+  function waiting(busy){
+    clearTimeout(loading);clearTimeout(slow);
+    pending.hidden=retry.hidden=true;
+    if(busy){
+      loading=setTimeout(()=>pending.hidden=false,2900);
+      slow=setTimeout(()=>{retry.hidden=false;status.textContent='Still loading.'},15000);
+    }
   }
+  function failed(message){
+    waiting(false);
+    retry.hidden=false;status.textContent=message||'Unable to load the page. Please try again.';
+  }
+  function still(){
+    clearTimeout(stall);
+    layer.classList.add('static','lettered');
+    film.hidden=true;mark.removeAttribute('hidden');
+    spelled();settled();
+  }
+  mark.setAttribute('hidden','');
+  if(reduced.matches)still();
+  else {
+    // A fresh URL restarts the single pass on a warm reload, using the HTTP cache.
+    stall=setTimeout(still,3200);
+    film.onerror=still;
+    film.onload=()=>{
+      URL.revokeObjectURL(film.src);
+      if(film.hidden)return;
+      clearTimeout(stall);
+      setTimeout(()=>layer.classList.add('lettered'),1250);
+      // Don't let GPU setup stall the face-to-letters morph on a warm launch.
+      setTimeout(spelled,1500);
+      setTimeout(settled,1900);
+    };
+    fetch('assets/mabel-reveal-v4.webp',{priority:'high'}).then(r=>{
+      if(!r.ok)throw Error('Animation unavailable');
+      return r.blob()
+    }).then(data=>{if(!film.hidden)film.src=URL.createObjectURL(data)}).catch(still);
+  }
+  async function ready(){
+    if(opening)return;
+    opening=true;
+    // Wait for the finished frame, font layout and the wordmark hold.
+    await frame();
+    await Promise.all([wordmark,document.fonts.ready]);
+    await frame();
+    waiting(false);
+    if(!reduced.matches&&layer.animate){
+      const exit=layer.animate([{opacity:1},{opacity:0}],{duration:350,easing:'ease-in-out',fill:'forwards'});
+      await exit.finished.catch(()=>{});
+    }
+    film.onerror=null;
+    layer.close?.();layer.remove();
+    root.removeAttribute('data-m2-opening');
+    delete window.M2Launch;
+  }
+  window.M2Launch={ready,waiting,failed,letters,wordmark};
+  waiting(true);
+})();
+
+  </script>
+  <script>
+  (function(){
+    'use strict';
+    const launch=window.M2Launch,base='assets/private/m2/v20261222l/';
+    const actions=document.getElementById('m2-actions'),error=document.getElementById('keyErr');
+    actions.insertAdjacentHTML('afterbegin',`
+      <button id="keyToggle" type="button" aria-controls="keyForm" hidden>Unlock</button>
+      <form id="keyForm" hidden>
+        <input id="keyInput" type="password" placeholder="Passphrase" aria-label="Passphrase" autocomplete="current-password" required>
+        <button type="submit">Enter</button>
+      </form>`);
+    const toggle=document.getElementById('keyToggle'),form=document.getElementById('keyForm');
+    const input=document.getElementById('keyInput');
+    const preview=location.search.match(/[?&]key=/);
+    let remembered=false;
+    try{remembered=!!localStorage.getItem('jc-private-key')}catch{}
+
+    async function decryptBlob(blob,type){
+      const src=URL.createObjectURL(blob);
+      try{return await window.JCPrivate.blobUrl(src,type)}
+      finally{URL.revokeObjectURL(src)}
+    }
   var encMemo = Object.create(null);
   var mediaLoads = 0, pendingMedia = [];
   // Limit bursts when a whole row of the gallery scrolls into view.
@@ -173,111 +240,73 @@
       .catch(function(e){ delete encMemo[k]; throw e; });
     return encMemo[k];
   };
-  function pre(name, url){
-    var p = window.M2Pre && window.M2Pre[name];
-    return (p ? p.catch(function(){ return fetch(url).then(function(r){ return r.blob(); }); })
-              : fetch(url).then(function(r){ if(!r.ok) throw new Error(url + ' ' + r.status); return r.blob(); }));
-  }
 
-  /* Whatever version of the page the updater publishes, it runs with the current runtime: drop any inline copy of
-     the prototype-script loader (m2-boot.js.enc replaces it). The page's inline 3-D replay is KEPT: it is the
-     maintained copy (policy chips for every rollout set in viewer/index.json, camera modes, four-hand plots), and the
-     boot runtime's older replay skips itself when it sees window.M2ReplayInline. Park private media so nothing
-     is downloaded before it is needed, serve the figures as WebP (PNG on error), and keep the web font off the
-     critical path. */
-  function prepare(html){
-    html = html.replace(/<script>((?:(?!<\/script>)[\s\S])*?)<\/script>/g, function(all, body){
-      return /window\.M2Load\s*=/.test(body) ? '' : all;
-    });
-    html = html.replace(/ (src|poster)="(assets\/private\/[^"]+)"/g, ' data-p$1="$2"');
-    html = html.replace(/<img([^>]*?) src="(assets\/projects\/m2\/figures\/[^"]+)\.png"/g,
-      '<img$1 decoding="async" src="$2.webp" onerror="this.onerror=null;this.src=this.src.replace(/\\.webp$/,\'.png\')"');
-    html = html.replace(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)" rel="stylesheet">/g,
-      '<link href="$1" rel="stylesheet" media="print" onload="this.media=\'all\'">');
-    return html;
-  }
-
-  function reveal(){
-    err.textContent = 'Decrypting\u2026';
-    var boot = pre('boot', 'assets/private/m2/v20261222k/boot.js.enc').then(function(b){ return decryptBlob(b, 'text/javascript'); });
-    boot.catch(function(){});
-    return pre('page', 'assets/private/m2/v20261222k/page.enc').then(function(b){
-      var c = URL.createObjectURL(b);
-      return window.JCPrivate.text(c).then(function(t){ URL.revokeObjectURL(c); return t; });
-    }).then(function(html){
-      document.open(); document.write(prepare(html)); document.close();
-      document.documentElement.classList.remove('m2-opening');
-      wirePdfs();
-      /* the written page parses asynchronously, so start the media and the runtime once it has been parsed */
-      function go(){
-        decryptMedia();
-        boot.then(function(u){ var s = document.createElement('script'); s.src = u; document.body.appendChild(s); })
-            .catch(function(e){ console.error('m2-boot', e); });
+    // Begin both requests in parallel for returning readers, under the animation.
+    let bundle;
+    function prepare(){
+      if(!bundle){
+        bundle=Promise.all([readMedia(base+'page.enc'),readMedia(base+'boot.js.enc')]);
+        bundle.catch(()=>{});
       }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-    }).catch(function(e){
-      document.documentElement.classList.remove('m2-opening');
-      err.textContent = 'Could not open it: ' + e.message;
-    });
-  }
-
-  /* The videos and images are encrypted too: swap each private src/poster for a decrypted blob URL.
-     The hero (poster, then video) goes first and alone; every other image and video only once it is near the
-     viewport, so nothing below the fold competes with what the reader is looking at. */
-  function decryptMedia(){
-    var TYPES = {mp4:'video/mp4', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', svg:'image/svg+xml', webp:'image/webp'};
-    function swap(el, attr){
-      var u = el.getAttribute('data-p'+attr); if(!u) return Promise.resolve();
-      var ext = u.split('.').pop().toLowerCase();
-      el.removeAttribute('data-p'+attr);
-      return window.M2Enc(u, TYPES[ext] || 'application/octet-stream').then(function(b){
-        el.setAttribute(attr, b);
-        var v = el.closest && el.closest('video'); if (v && attr === 'src') v.load();
-      }).catch(function(){});
+      return bundle;
     }
-    function swapAll(el){                      /* an element and everything private inside it */
-      var list = [el].concat([].slice.call(el.querySelectorAll('[data-psrc],[data-pposter]')));
-      return Promise.all(list.map(function(x){ return Promise.all([swap(x, 'poster'), swap(x, 'src')]); }));
-    }
-    var hero = document.querySelector('header video');
-    var heroDone = hero ? swap(hero, 'poster').then(function(){ return swapAll(hero); }) : Promise.resolve();
-    var rest = [].slice.call(document.querySelectorAll('[data-psrc],[data-pposter]')).map(function(el){
-      return (el.closest && el.closest('video,picture')) || el; }).filter(function(el, i, a){ return a.indexOf(el) === i && el !== hero; });
-    if (!('IntersectionObserver' in window)) { heroDone.then(function(){ rest.forEach(swapAll); }); return; }
-    var io = new IntersectionObserver(function(es){ es.forEach(function(e){
-      if (!e.isIntersecting) return; io.unobserve(e.target); swapAll(e.target);
-    }); }, {rootMargin: '700px'});
-    rest.forEach(function(el){ io.observe(el); });
-  }
+    if(remembered||preview)prepare();
 
-  /* The PDFs are encrypted too, so a click has to fetch and decrypt first. */
-  function wirePdfs(){
-    document.addEventListener('click', function(e){
-      var a = e.target.closest && e.target.closest('a[href$=".pdf"]');
-      if(!a || a.dataset.opened) return;
+    async function reveal(){
+      input.blur();input.value='';form.hidden=toggle.hidden=true;
+      error.textContent='';
+      try{
+        const [page,boot]=await prepare();
+        const source=URL.createObjectURL(page);
+        let html,url;
+        try{[html,url]=await Promise.all([JCPrivate.text(source),decryptBlob(boot,'text/javascript')])}
+        finally{URL.revokeObjectURL(source)}
+        // Warm the carry assets without letting layout or shader compilation
+        // compete with the blink and morph, especially on a cached mobile load.
+        if(['','#overview','#local'].includes(location.hash)){
+          for(const [path,mime] of [["assets/private/m2/v20261221/22", "text/javascript"], ["assets/private/m2/v20261221/09", "application/octet-stream"], ["assets/private/m2/v20261221e/71", "application/octet-stream"], ["assets/private/m2/v20261221/17", "application/octet-stream"], ["assets/private/m2/v20261221b/21", "application/octet-stream"], ["assets/private/m2/v20261221e/72", "application/octet-stream"]])window.M2Enc(path,mime).catch(()=>{});
+        }
+        await launch.letters;
+        // Mount once behind the same modal. Replacing the document would interrupt
+        // the decoder and expose the page before its route, theme and camera settle.
+        const parsed=new DOMParser().parseFromString(html,'text/html');
+        if(!parsed.querySelector('main')||parsed.querySelector('script'))throw Error('Invalid page');
+        const styles=document.createDocumentFragment();
+        for(const node of parsed.head.querySelectorAll('style'))styles.append(node);
+        document.head.append(styles);
+        document.title=parsed.title;
+        for(const attr of parsed.body.attributes)document.body.setAttribute(attr.name,attr.value);
+        document.body.append(...parsed.body.childNodes);
+        const script=document.createElement('script');
+        script.src=url;
+        script.onerror=()=>{URL.revokeObjectURL(url);launch.failed()};
+        script.onload=()=>URL.revokeObjectURL(url);
+        document.body.append(script);
+      }catch{launch.failed()}
+    }
+    toggle.onclick=()=>{
+      toggle.hidden=true;form.hidden=false;input.focus();
+    };
+    form.onsubmit=async e=>{
       e.preventDefault();
-      var tab = window.open('', '_blank');          /* opened in the gesture, so not blocked */
-      window.JCPrivate.blobUrl(a.getAttribute('href') + '.enc', 'application/pdf')
-        .then(function(url){ if(tab) tab.location = url; else location.href = url; })
-        .catch(function(){ if(tab) tab.close(); });
-    });
-  }
-
-  if (!window.JCPrivate.supported) {
-    err.textContent = 'This browser cannot decrypt here — open the site over https.';
-  }
-  window.JCPrivate.ready.then(function(open){ if(open) reveal(); });
-
-  tog.addEventListener('click', function(){ form.classList.add('on'); inp.focus(); });
-  form.addEventListener('submit', function(e){
-    e.preventDefault();
-    err.textContent = 'Checking\u2026';
-    window.JCPrivate.unlock(inp.value).then(function(ok){
-      if(ok) return reveal();
-      err.textContent = 'Not that one.'; inp.select();
-    });
-  });
-})();
-</script>
+      const enter=form.querySelector('button');
+      if(enter.disabled)return;
+      enter.disabled=true;error.textContent='';launch.waiting(true);
+      const valid=await JCPrivate.unlock(input.value).catch(()=>false);
+      if(valid)return reveal();
+      launch.waiting(false);enter.disabled=false;
+      error.textContent='Check the passphrase and try again.';input.focus();input.select();
+    };
+    document.addEventListener('DOMContentLoaded',async()=>{
+      if(!window.JCPrivate)return launch.failed();
+      if(!JCPrivate.supported||JCPrivate.local)return launch.failed('Open this page over HTTPS in a supported browser.');
+      if(await JCPrivate.ready.catch(()=>false))return reveal();
+      launch.waiting(false);
+      await launch.wordmark;
+      toggle.hidden=false;
+      if(preview)error.textContent='This link needs a valid passphrase.';
+    },{once:true});
+  })();
+  </script>
 </body>
 </html>
