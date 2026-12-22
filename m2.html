@@ -138,11 +138,40 @@
     var c = URL.createObjectURL(blob);
     return window.JCPrivate.blobUrl(c, type).then(function(x){ URL.revokeObjectURL(c); return x; });
   }
-  var encMemo = {};
+  var encMemo = Object.create(null);
+  var mediaLoads = 0, pendingMedia = [];
+  // Limit bursts when a whole row of the gallery scrolls into view.
+  async function mediaFile(path){
+    if(mediaLoads < 5) mediaLoads++;
+    else await new Promise(function(next){ pendingMedia.push(next); });
+    try {
+      var r = await fetch(path);
+      if(!r.ok){
+        var error = new Error(path + ' ' + r.status);
+        error.status = r.status;
+        throw error;
+      }
+      return await r.blob();
+    } finally {
+      if(pendingMedia.length) pendingMedia.shift()();
+      else mediaLoads--;
+    }
+  }
+  async function readMedia(path){
+    for(var i=0; ; i++){
+      try { return await mediaFile(path); }
+      catch(e){
+        if(i>=2 || (e.status && e.status<500 && e.status!==429 && e.status!==408)) throw e;
+        await new Promise(function(next){ setTimeout(next, (i+1)*550+Math.random()*150); });
+      }
+    }
+  }
   window.M2Enc = function(u, type){
     var k = u + '|' + (type || '');
-    return encMemo[k] || (encMemo[k] = fetch(u + '.enc').then(function(r){ if(!r.ok) throw new Error(u + ' ' + r.status); return r.blob(); })
-      .then(function(b){ return decryptBlob(b, type); }));
+    if(!encMemo[k]) encMemo[k] = readMedia(u + '.enc')
+      .then(function(b){ return decryptBlob(b, type); })
+      .catch(function(e){ delete encMemo[k]; throw e; });
+    return encMemo[k];
   };
   function pre(name, url){
     var p = window.M2Pre && window.M2Pre[name];
